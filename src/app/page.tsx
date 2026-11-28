@@ -4194,8 +4194,31 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
+                {/* شريط البحث عن اسم العضو أو الزائر أو الرول */}
+                <div className="anarchy-glass rounded-[24px] p-3.5 flex items-center gap-3 border border-white/15">
+                  <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-400 shrink-0">
+                    <Search className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="text"
+                    value={rosterSearchQuery}
+                    onChange={(e) => setRosterSearchQuery(e.target.value)}
+                    placeholder="ابحث باسم العضو، يوزر الديسكورد، أو الرول (مثال: Sultan, Dev, Gang, زائر)..."
+                    className="flex-1 bg-transparent text-xs sm:text-sm font-bold text-white placeholder:text-zinc-400 outline-none"
+                  />
+                  {rosterSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setRosterSearchQuery("")}
+                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-black text-zinc-200 cursor-pointer shrink-0"
+                    >
+                      مسح ✕
+                    </button>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                  {familyMembersOnly.map((member) => {
+                  {filteredRosterFamily.map((member) => {
                     const memberRoles = getMemberRoles(member);
                     const isBoss =
                       member.rank_order === 1 || memberRoles.includes("Boss");

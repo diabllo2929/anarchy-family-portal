@@ -354,7 +354,7 @@ export default function AnarchyPortal() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentMember, setCurrentMember] = useState<Member | null>(null);

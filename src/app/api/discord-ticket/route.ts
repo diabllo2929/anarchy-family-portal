@@ -34,16 +34,23 @@ const CATEGORY_META: Record<
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
-  normal: "🟢 عادي (Normal)",
-  urgent: "🟠 عاجل (Urgent)",
-  critical: "🔴 طارئ جداً (Critical)",
+  normal: "🟢 عادي",
+  urgent: "🟠 عاجل",
+  critical: "🔴 طارئ جداً",
 };
+
+function cleanName(raw: string): string {
+  return String(raw || "")
+    .replace(/\s*\(@[^)]+\)\s*/g, "")
+    .trim();
+}
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const {
       action = "created",
+      discordMessageId = "",
       ticketCode: incomingCode,
       category = "complaint_report",
       priority = "normal",
@@ -54,234 +61,205 @@ export async function POST(req: Request) {
       memberDiscordId = "",
       memberDiscordUsername = "",
       memberRank = "Gang",
+      claimedByName = "",
+      claimedByDiscordId = "",
       actorName = "",
       actorDiscordId = "",
       decision = "accepted",
       adminReply = "",
     } = body;
 
+    if (action === "created" && !String(details || "").trim()) {
+      return NextResponse.json(
+        { error: "يرجى كتابة تفاصيل التيكت أولاً" },
+        { status: 400 }
+      );
+    }
+
     const meta = CATEGORY_META[category] || CATEGORY_META.complaint_report;
+    const priorityText = PRIORITY_LABELS[priority] || PRIORITY_LABELS.normal;
     const ticketCode =
       incomingCode || `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    const memberDisplay = memberDiscordId
-      ? `<@${memberDiscordId}> (**${memberIcName}**)`
-      : `**${memberIcName}**${
-          memberDiscordUsername ? ` (@${memberDiscordUsername})` : ""
-        }`;
+    const safeMemberName = cleanName(memberIcName) || "عضو العيلة";
+    const memberLine = memberDiscordId
+      ? `<@${memberDiscordId}> (\`${safeMemberName}\`)`
+      : `\`${safeMemberName}\`${memberDiscordUsername ? ` (@${memberDiscordUsername})` : ""}`;
 
-    const actorDisplay = actorDiscordId
-      ? `<@${actorDiscordId}> (**${actorName}**)`
-      : `**${actorName || "Dev"}**`;
+    const safeClaimer = cleanName(claimedByName || actorName);
+    const claimerLine =
+      claimedByName || action === "claimed"
+        ? claimedByDiscordId || (action === "claimed" && actorDiscordId)
+          ? `<@${claimedByDiscordId || actorDiscordId}> (\`${safeClaimer || "Dev"}\`)`
+          : `\`${safeClaimer || "Dev"}\``
+        : "⏳ في انتظار استلام أحد مطوري `Dev`";
 
-    let payload: any;
+    const safeActor = cleanName(actorName);
+    const actorLine = actorDiscordId
+      ? `<@${actorDiscordId}> (\`${safeActor || "Dev"}\`)`
+      : `\`${safeActor || "Dev"}\``;
+
+    let statusBadge = "⏳ قيد المراجعة";
+    let embedColor = meta.color;
+    let topContent = `🎫 **تيكت جديد** • \`#${ticketCode}\` | ${
+      memberDiscordId ? `<@${memberDiscordId}>` : safeMemberName
+    }`;
+    let footerStage = "قيد المراجعة";
 
     if (action === "claimed") {
-      payload = {
-        username: "ANARCHY TICKET SYSTEM",
-        content: `✋ **تم استلام التيكت** \`#${ticketCode}\` بواسطة ${actorDisplay}`,
-        embeds: [
-          {
-            title: `✋ استلام تيكت • #${ticketCode}`,
-            description: `قام المطور ${actorDisplay} باستلام التيكت وجارٍ مراجعته والتعامل معه.`,
-            color: 0x3b82f6,
-            fields: [
-              { name: "👤 صاحب التيكت", value: memberDisplay, inline: true },
-              {
-                name: "📂 القسم",
-                value: `${meta.emoji} ${meta.label}`,
-                inline: true,
-              },
-              { name: "🛠️ المستلم (Dev)", value: actorDisplay, inline: true },
-            ],
-            footer: {
-              text: `ANARCHY SYNDICATE • Ticket #${ticketCode} • Claimed`,
-            },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        allowed_mentions: { parse: ["users"] },
-      };
+      statusBadge = "🔵 قيد المعالجة (تم الاستلام)";
+      embedColor = 0x3b82f6;
+      topContent = `✋ **تم استلام التيكت** • \`#${ticketCode}\` | المستلم: ${
+        actorDiscordId ? `<@${actorDiscordId}>` : safeActor
+      }`;
+      footerStage = `تم الاستلام بواسطة ${safeActor}`;
     } else if (action === "decided") {
       const isAccepted = decision === "accepted";
-      const statusTitle = isAccepted
-        ? "✅ تمت الموافقة على التيكت"
-        : "❌ تم رفض التيكت";
-      const embedFields: any[] = [
-        { name: "👤 صاحب التيكت", value: memberDisplay, inline: true },
-        {
-          name: "📂 القسم",
-          value: `${meta.emoji} ${meta.label}`,
-          inline: true,
-        },
-        {
-          name: isAccepted
-            ? "✅ تمت الموافقة بواسطة"
-            : "❌ تم الرفض بواسطة",
-          value: actorDisplay,
-          inline: true,
-        },
-      ];
-
-      if (String(subject || "").trim()) {
-        embedFields.push({
-          name: "📌 الموضوع",
-          value: String(subject).trim(),
-          inline: false,
-        });
-      }
-
-      if (String(adminReply || "").trim()) {
-        embedFields.push({
-          name: "💬 رد الإدارة / السبب",
-          value: String(adminReply).trim().slice(0, 900),
-          inline: false,
-        });
-      }
-
-      payload = {
-        username: "ANARCHY TICKET SYSTEM",
-        content: `${
-          isAccepted ? "✅" : "❌"
-        } **${statusTitle}** \`#${ticketCode}\` بواسطة ${actorDisplay} • ${
-          memberDiscordId ? `<@${memberDiscordId}>` : memberIcName
-        }`,
-        embeds: [
-          {
-            title: `${statusTitle} — #${ticketCode}`,
-            color: isAccepted ? 0x10b981 : 0xef4444,
-            fields: embedFields,
-            footer: {
-              text: `ANARCHY SYNDICATE • Ticket #${ticketCode} • ${
-                isAccepted ? "Accepted" : "Rejected"
-              }`,
-            },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        allowed_mentions: { parse: ["users"] },
-      };
+      statusBadge = isAccepted
+        ? `✅ مقبولة (بواسطة ${safeActor})`
+        : `❌ مرفوضة (بواسطة ${safeActor})`;
+      embedColor = isAccepted ? 0x10b981 : 0xef4444;
+      topContent = `${isAccepted ? "✅" : "❌"} **${
+        isAccepted ? "تمت الموافقة على التيكت" : "تم رفض التيكت"
+      }** • \`#${ticketCode}\` | ${
+        memberDiscordId ? `<@${memberDiscordId}>` : safeMemberName
+      }`;
+      footerStage = isAccepted
+        ? `مقبولة بواسطة ${safeActor}`
+        : `مرفوضة بواسطة ${safeActor}`;
     } else if (action === "closed") {
-      payload = {
-        username: "ANARCHY TICKET SYSTEM",
-        content: `🔒 **تم إغلاق وحل التيكت** \`#${ticketCode}\` بواسطة ${actorDisplay}`,
-        embeds: [
-          {
-            title: `🔒 إغلاق تيكت • #${ticketCode}`,
-            description: `تم حل المشكلة وإغلاق التيكت وحذفه من البوابة بواسطة ${actorDisplay}.`,
-            color: 0x64748b,
-            fields: [
-              { name: "👤 صاحب التيكت", value: memberDisplay, inline: true },
-              {
-                name: "📂 القسم",
-                value: `${meta.emoji} ${meta.label}`,
-                inline: true,
-              },
-            ],
-            footer: {
-              text: `ANARCHY SYNDICATE • Ticket #${ticketCode} • Closed`,
-            },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        allowed_mentions: { parse: ["users"] },
-      };
-    } else {
-      if (!String(details || "").trim()) {
-        return NextResponse.json(
-          { error: "يرجى كتابة تفاصيل التيكت أولاً" },
-          { status: 400 }
-        );
-      }
-
-      const priorityText =
-        PRIORITY_LABELS[priority] || PRIORITY_LABELS.normal;
-
-      const fields: any[] = [
-        {
-          name: "👤 مقدم التيكت",
-          value: memberDisplay,
-          inline: true,
-        },
-        {
-          name: "🎖️ الرتبة",
-          value: String(memberRank || "Gang"),
-          inline: true,
-        },
-        {
-          name: "⚡ درجة الأهمية",
-          value: priorityText,
-          inline: true,
-        },
-        {
-          name: "📂 نوع التيكت",
-          value: `${meta.emoji} ${meta.label} (\`${meta.tag}\`)`,
-          inline: false,
-        },
-      ];
-
-      if (String(subject || "").trim()) {
-        fields.push({
-          name: "📌 عنوان الموضوع",
-          value: String(subject).trim(),
-          inline: false,
-        });
-      }
-
-      fields.push({
-        name: "📝 تفاصيل الرسالة",
-        value: String(details).trim().slice(0, 1000),
-        inline: false,
-      });
-
-      if (String(proofUrl || "").trim()) {
-        fields.push({
-          name: "🔗 رابط مرفق / دليل",
-          value: String(proofUrl).trim(),
-          inline: false,
-        });
-      }
-
-      payload = {
-        username: "ANARCHY TICKET SYSTEM",
-        content: `🎫 **تيكت جديد وارد من البوابة** • \`#${ticketCode}\` | ${meta.emoji} **${meta.label}**`,
-        embeds: [
-          {
-            title: `${meta.emoji} ${meta.label} — #${ticketCode}`,
-            description:
-              "حالة التيكت: **⏳ قيد المراجعة** — في انتظار استلام أحد مطوري (`Dev`) العيلة.",
-            color: meta.color,
-            fields,
-            footer: {
-              text: `ANARCHY SYNDICATE PORTAL • Ticket #${ticketCode}`,
-            },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-        allowed_mentions: {
-          parse: ["users", "roles"],
-        },
-      };
+      statusBadge = `🔒 مغلق (تم الحل بواسطة ${safeActor})`;
+      embedColor = 0x475569;
+      topContent = `🔒 **تم إغلاق التيكت** • \`#${ticketCode}\` | بواسطة ${
+        actorDiscordId ? `<@${actorDiscordId}>` : safeActor
+      }`;
+      footerStage = `مغلق بواسطة ${safeActor}`;
     }
 
-    const res = await fetch(TICKET_CHANNEL_WEBHOOK, {
-      method: "POST",
+    const descriptionLines = [
+      "━━━━━━━━━━━━━━━━━━━━━━",
+      `**📊 الحالة:** ${statusBadge}`,
+      `**🛠️ المستلم:** ${claimerLine}`,
+      "━━━━━━━━━━━━━━━━━━━━━━",
+      `**👤 مقدم التيكت:** ${memberLine}`,
+      `**🎖️ الرتبة:** \`${String(memberRank || "Gang")}\``,
+      `**📂 القسم:** ${meta.emoji} ${meta.label}`,
+      `**⚡ الأهمية:** ${priorityText}`,
+    ];
+
+    const fields: { name: string; value: string; inline: boolean }[] = [];
+
+    if (String(subject || "").trim()) {
+      fields.push({
+        name: "📌 عنوان الموضوع",
+        value: String(subject).trim(),
+        inline: false,
+      });
+    }
+
+    if (String(details || "").trim()) {
+      const quotedDetails = String(details)
+        .trim()
+        .slice(0, 950)
+        .split("\n")
+        .map((line) => `> ${line}`)
+        .join("\n");
+      fields.push({
+        name: "📝 تفاصيل التيكت",
+        value: quotedDetails,
+        inline: false,
+      });
+    }
+
+    if (String(proofUrl || "").trim()) {
+      fields.push({
+        name: "🔗 الرابط / الدليل المرفق",
+        value: String(proofUrl).trim(),
+        inline: false,
+      });
+    }
+
+    if (action === "decided") {
+      const isAccepted = decision === "accepted";
+      const decisionDetails = [
+        `**القرار:** ${
+          isAccepted ? "✅ تمت الموافقة بواسطة" : "❌ تم الرفض بواسطة"
+        } ${actorLine}`,
+        String(adminReply || "").trim()
+          ? `**الرد:** ${String(adminReply).trim().slice(0, 800)}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      fields.push({
+        name: "⚖️ قرار ورد الإدارة",
+        value: decisionDetails,
+        inline: false,
+      });
+    } else if (action === "closed") {
+      fields.push({
+        name: "🔒 حالة الإغلاق",
+        value: `تم حل المشكلة وإغلاق التيكت وحذفه من البوابة بواسطة ${actorLine}.`,
+        inline: false,
+      });
+    }
+
+    const payload = {
+      username: "ANARCHY TICKET SYSTEM",
+      content: topContent,
+      embeds: [
+        {
+          title: `🎫 تيكت #${ticketCode} • ${meta.label}`,
+          description: descriptionLines.join("\n"),
+          color: embedColor,
+          fields,
+          footer: {
+            text: `ANARCHY SYNDICATE • #${ticketCode} • ${footerStage}`,
+          },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+      allowed_mentions: {
+        parse: ["users"],
+      },
+    };
+
+    const hasExistingMessage = Boolean(String(discordMessageId || "").trim());
+    const targetUrl = hasExistingMessage
+      ? `${TICKET_CHANNEL_WEBHOOK}/messages/${String(discordMessageId).trim()}`
+      : `${TICKET_CHANNEL_WEBHOOK}?wait=true`;
+
+    let res = await fetch(targetUrl, {
+      method: hasExistingMessage ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
+    // لو المسدج الأصلي اتمسح يدوياً من الديسكورد، ابعت مسدج محدث بديل عشان العملية متقفش
+    if (!res.ok && hasExistingMessage && res.status === 404) {
+      res = await fetch(`${TICKET_CHANNEL_WEBHOOK}?wait=true`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    }
+
     if (!res.ok) {
       const errText = await res.text();
       return NextResponse.json(
-        { error: `فشل الإرسال للديسكورد (${res.status}): ${errText}` },
+        { error: `فشل التحديث في الديسكورد (${res.status}): ${errText}` },
         { status: 500 }
       );
     }
+
+    const discordMsg = await res.json().catch(() => null);
 
     return NextResponse.json({
       ok: true,
       ticketCode,
       categoryLabel: meta.label,
+      discordMessageId: discordMsg?.id || discordMessageId || null,
     });
   } catch (err: any) {
     return NextResponse.json(

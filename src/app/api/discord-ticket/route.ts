@@ -4,8 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 const TICKET_CHANNEL_WEBHOOK =
   "https://discord.com/api/webhooks/1576291226162962472/RtxYBalTyJ-hFaMeDUDbrHHTQP9qAdO6sDy-qeWBtwGvv7wDv8M-VVTcQGqYGyaDJVbm";
 
-const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
-
 const CATEGORY_META: Record<
   string,
   { label: string; emoji: string; color: number; tag: string }
@@ -58,41 +56,55 @@ function getServerSupabase() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-async function findExistingTicketMessageId(ticketCode: string): Promise<string | null> {
-  if (!BOT_TOKEN || !ticketCode) return null;
+async function getStoredMessageId(sb: any, ticketCode: string): Promise<string> {
+  if (!sb || !ticketCode) return "";
   try {
-    const whRes = await fetch(TICKET_CHANNEL_WEBHOOK, { cache: "no-store" });
-    if (!whRes.ok) return null;
-    const whData = await whRes.json();
-    const channelId = whData?.channel_id;
-    if (!channelId) return null;
-
-    const msgsRes = await fetch(
-      `https://discord.com/api/v10/channels/${channelId}/messages?limit=30`,
-      {
-        headers: { Authorization: `Bot ${BOT_TOKEN}` },
-        cache: "no-store",
-      }
-    );
-    if (!msgsRes.ok) return null;
-    const msgs = await msgsRes.json();
-    if (!Array.isArray(msgs)) return null;
-
-    const needle = `#${ticketCode}`;
-    const found = msgs.find(
-      (m: any) =>
-        (typeof m.content === "string" && m.content.includes(needle)) ||
-        (Array.isArray(m.embeds) &&
-          m.embeds.some(
-            (e: any) =>
-              (typeof e.title === "string" && e.title.includes(needle)) ||
-              (typeof e.footer?.text === "string" && e.footer.text.includes(needle))
-          ))
-    );
-    return found?.id ? String(found.id) : null;
+    const { data } = await sb
+      .from("family_settings")
+      .select("content")
+      .eq("key", "ticket_discord_msg_map")
+      .maybeSingle();
+    if (!data?.content) return "";
+    const map = JSON.parse(data.content);
+    return String(map?.[ticketCode] || "");
   } catch {
-    return null;
+    return "";
   }
+}
+
+async function saveStoredMessageId(
+  sb: any,
+  ticketCode: string,
+  messageId: string,
+  remove = false
+) {
+  if (!sb || !ticketCode) return;
+  try {
+    const { data } = await sb
+      .from("family_settings")
+      .select("content")
+      .eq("key", "ticket_discord_msg_map")
+      .maybeSingle();
+    let map: Record<string, string> = {};
+    if (data?.content) {
+      try {
+        map = JSON.parse(data.content) || {};
+      } catch {}
+    }
+    if (remove) {
+      delete map[ticketCode];
+    } else if (messageId) {
+      map[ticketCode] = messageId;
+    }
+    await sb.from("family_settings").upsert(
+      {
+        key: "ticket_discord_msg_map",
+        title: "Ticket Discord Message Map",
+        content: JSON.stringify(map),
+      },
+      { onConflict: "key" }
+    );
+  } catch {}
 }
 
 export async function POST(req: Request) {
@@ -114,6 +126,8 @@ export async function POST(req: Request) {
       memberRank: bodyMemberRank,
       claimedByName: bodyClaimedByName,
       claimedByDiscordId: bodyClaimedByDiscordId,
+      decidedByName: bodyDecidedByName,
+      previousStatus: bodyPreviousStatus,
       actorName = "",
       actorDiscordId = "",
       decision = "accepted",
@@ -184,8 +198,8 @@ export async function POST(req: Request) {
       : `\`${safeActor}\``;
 
     const finalReply =
-      bodyAdminReply !== undefined
-        ? String(bodyAdminReply || "").trim()
+      bodyAdminReply !== undefined && String(bodyAdminReply || "").trim() !== ""
+        ? String(bodyAdminReply).trim()
         : String(dbTicket?.admin_reply || "").trim();
 
     let statusBadge = "⏳ قيد المراجعة";
@@ -268,15 +282,19 @@ export async function POST(req: Request) {
       });
     }
 
-    if (action === "decided" || dbTicket?.status === "accepted" || dbTicket?.status === "rejected") {
-      const isAccepted =
+    const effectiveStatus =
+      action === "decided"
+        ? decision
+        : dbTicket?.status || bodyPreviousStatus || "open";
+
+    if (effectiveStatus === "accepted" || effectiveStatus === "rejected") {
+      const isAccepted = effectiveStatus === "accepted";
+      const deciderRaw =
         action === "decided"
-          ? decision === "accepted"
-          : dbTicket?.status === "accepted";
+          ? safeActor
+          : cleanName(dbTicket?.decided_by || bodyDecidedByName || safeActor);
       const deciderDisplay =
-        action === "decided"
-          ? actorLine
-          : `\`${cleanName(dbTicket?.decided_by || safeActor)}\``;
+        action === "decided" ? actorLine : `\`${deciderRaw}\``;
 
       const decisionDetails = [
         `**القرار:** ${
@@ -322,11 +340,12 @@ export async function POST(req: Request) {
       },
     };
 
-    let targetMessageId =
-      String(dbTicket?.discord_message_id || discordMessageId || "").trim();
+    let targetMessageId = String(
+      dbTicket?.discord_message_id || discordMessageId || ""
+    ).trim();
 
     if (!targetMessageId && action !== "created") {
-      targetMessageId = (await findExistingTicketMessageId(ticketCode)) || "";
+      targetMessageId = await getStoredMessageId(sb, ticketCode);
     }
 
     const hasExistingMessage = Boolean(targetMessageId);
@@ -349,7 +368,11 @@ export async function POST(req: Request) {
     }
 
     const discordMsg = await res.json().catch(() => null);
-    const resolvedMsgId = discordMsg?.id || targetMessageId || null;
+    const resolvedMsgId = discordMsg?.id || targetMessageId || "";
+
+    if (resolvedMsgId) {
+      await saveStoredMessageId(sb, ticketCode, resolvedMsgId, action === "closed");
+    }
 
     if (sb && dbTicket?.id && resolvedMsgId && action !== "closed") {
       try {
@@ -364,7 +387,7 @@ export async function POST(req: Request) {
       ok: true,
       ticketCode,
       categoryLabel: meta.label,
-      discordMessageId: resolvedMsgId,
+      discordMessageId: resolvedMsgId || null,
     });
   } catch (err: any) {
     return NextResponse.json(

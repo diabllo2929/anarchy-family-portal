@@ -2249,12 +2249,37 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
   const handleCloseTicket = async (ticket: any) => {
     const actor = activeShopMember || currentMember;
-    const closerName = actor?.discord_username
-      ? `${actor.ic_name} (@${actor.discord_username})`
-      : actor?.ic_name || ticket.member_ic_name;
+    const cleanCloserName = actor?.ic_name || ticket.member_ic_name;
 
     setTicketActionLoadingId(ticket.id);
     try {
+      await fetch("/api/discord-ticket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "closed",
+          ticketId: ticket.id,
+          discordMessageId: ticket.discord_message_id || "",
+          ticketCode: ticket.ticket_code,
+          category: ticket.category,
+          priority: ticket.priority || "normal",
+          subject: ticket.subject || "",
+          details: ticket.details || "",
+          proofUrl: ticket.proof_url || "",
+          memberIcName: ticket.member_ic_name,
+          memberDiscordId: ticket.member_discord_id || "",
+          memberDiscordUsername: ticket.member_discord_username || "",
+          memberRank: ticket.member_rank || "Gang",
+          claimedByName: ticket.claimed_by || "",
+          claimedByDiscordId: ticket.claimed_by_discord_id || "",
+          decidedByName: ticket.decided_by || "",
+          previousStatus: ticket.status || "open",
+          adminReply: ticket.admin_reply || "",
+          actorName: cleanCloserName,
+          actorDiscordId: actor?.discord_id || "",
+        }),
+      });
+
       const { error } = await supabase
         .from("member_tickets")
         .delete()
@@ -2268,22 +2293,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       setTickets((prev) => prev.filter((t) => t.id !== ticket.id));
       setConfirmCloseTicketId(null);
 
-      await fetch("/api/discord-ticket", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "closed",
-          ticketCode: ticket.ticket_code,
-          category: ticket.category,
-          memberIcName: ticket.member_ic_name,
-          memberDiscordId: ticket.member_discord_id || "",
-          actorName: closerName,
-          actorDiscordId: actor?.discord_id || "",
-        }),
-      });
-
       pushTacticalToast(
-        `تم إغلاق وحذف التيكت #${ticket.ticket_code} بنجاح بعد حل المشكلة.`,
+        `تم إغلاق وحذف التيكت #${ticket.ticket_code} وتحديث نفس الرسالة في الديسكورد.`,
         "success",
         "تم إغلاق التيكت 🔒"
       );
@@ -2291,7 +2302,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       setTicketActionLoadingId(null);
     }
   };
-
   const handleIssueWarn = async (rawMember: Member) => { const member = await ensureMemberInDb(rawMember); if (!member) return;
     if (!warnReason.trim()) {
       pushTacticalToast("اكتب سبب الـ Warn أولاً");

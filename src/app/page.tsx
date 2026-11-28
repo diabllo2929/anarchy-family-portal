@@ -517,7 +517,7 @@ function SpotlightCard({
 }
 
 export default function AnarchyPortal() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);

@@ -15,6 +15,7 @@ export async function middleware(request: NextRequest) {
       (c) =>
         c.name.startsWith('sb-') &&
         c.name.includes('-auth-token') &&
+        !c.name.includes('code-verifier') &&
         Boolean(c.value)
     )
 
@@ -26,12 +27,6 @@ export async function middleware(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
-  }
-
-  if (hasAuthCookie && path.startsWith('/login')) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/'
     return NextResponse.redirect(url)
   }
 

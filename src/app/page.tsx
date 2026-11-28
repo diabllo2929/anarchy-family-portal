@@ -1215,7 +1215,7 @@ const TAB_ORDER: TabType[] = [
           .select("*")
           .order("created_at", { ascending: false })
           .then(
-            (r) => r,
+            (r: any) => r,
             () => ({ data: [] })
           ),
       ]);
@@ -1224,7 +1224,7 @@ const TAB_ORDER: TabType[] = [
       await applyLiveDiscordMembers(allMembers);
       const me =
         allMembers.find(
-          (m) =>
+          (m: any) =>
             m.user_id === user.id ||
             m.email.toLowerCase() === (user.email || "").toLowerCase()
         ) || null;
@@ -1356,7 +1356,7 @@ const TAB_ORDER: TabType[] = [
       setTickets((ticketsRes as any)?.data || []);
 
       const sMap: Record<string, FamilySetting> = {};
-      (settingsData || []).forEach((s) => {
+      (settingsData || []).forEach((s: any) => {
         sMap[s.key] = s;
       });
       setSettingsMap(sMap);

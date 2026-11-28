@@ -50,7 +50,15 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code);
 
   if (sessionError || !sessionData.user) {
-    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(sessionError?.message || "auth_failed")}`);
+    const errRes = NextResponse.redirect(
+      `${origin}/login?error=${encodeURIComponent(sessionError?.message || "auth_failed")}`
+    );
+    for (const c of cookieStore.getAll()) {
+      if (c.name.includes("code-verifier")) {
+        errRes.cookies.delete(c.name);
+      }
+    }
+    return errRes;
   }
 
   const user = sessionData.user;

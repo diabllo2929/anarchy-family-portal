@@ -428,7 +428,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#030203] text-[#f7f3eb] relative overflow-hidden flex items-center justify-center px-4 select-none">
+    <div className="min-h-screen w-full bg-[#030203] text-[#f7f3eb] relative overflow-x-hidden flex flex-col items-center justify-center py-12 px-4 select-none">
       {/* خلفية الشبكة التكتيكية */}
       <div className="fixed inset-0 anarchy-grid-bg pointer-events-none z-0 opacity-50" />
 
@@ -467,7 +467,7 @@ export default function LoginPage() {
       />
 
       {/* الحاوية المركزية */}
-      <div className="w-full max-w-md relative z-20 flex flex-col items-center justify-center pt-6">
+      <div className="w-full max-w-[420px] mx-auto relative z-20 flex flex-col items-center justify-center pt-8">
         {/* 1. لوجو ANARCHY الكامل بأضلاعه الثلاثة */}
         <motion.div
           initial={{ scale: 0.25, opacity: 0 }}
@@ -479,7 +479,7 @@ export default function LoginPage() {
           <svg
             ref={logoSvgRef}
             viewBox="0 0 120 120"
-            className="w-32 h-32 sm:w-40 sm:h-40 overflow-visible drop-shadow-[0_0_28px_rgba(220,38,38,0.85)]"
+            className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_0_24px_rgba(220,38,38,0.8)]"
           >
             <defs>
               <linearGradient

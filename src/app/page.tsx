@@ -2113,7 +2113,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
   const handleClaimTicket = async (ticket: any) => {
     if (!isDevOnly) {
-      pushTacticalToast("استلام التيكتات متاح لأعضاء رول Dev فقط.", "error", "صلاحيات Dev فقط");
+      pushTacticalToast("استلام التيكتات متاح لمسؤولي التذاكر فقط.", "error", "صلاحية مسؤول التذاكر");
       return;
     }
     const actor = activeShopMember || currentMember;
@@ -2175,7 +2175,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
   const handleDecideTicket = async (ticket: any, decision: "accepted" | "rejected") => {
     if (!isDevOnly) {
-      pushTacticalToast("قبول أو رفض التيكتات متاح لأعضاء رول Dev فقط.", "error", "صلاحيات Dev فقط");
+      pushTacticalToast("قبول أو رفض التيكتات متاح لمسؤولي التذاكر فقط.", "error", "صلاحية مسؤول التذاكر");
       return;
     }
     const actor = activeShopMember || currentMember;
@@ -5428,7 +5428,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                         </div>
                         {isDevOnly && (
                           <span className="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/35 text-[11px] font-black text-sky-200 self-start sm:self-auto">
-                            صلاحية Dev مفعّلة للاستلام والرد
+                            صلاحية مسؤول التذاكر مفعّلة للاستلام والرد
                           </span>
                         )}
                       </div>
@@ -5523,7 +5523,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                       </span>
                                     ) : (
                                       <span className="text-zinc-400 font-bold">
-                                        ⏳ في انتظار استلام أحد مطوري Dev
+                                        ⏳ في انتظار استلام مسؤول التذاكر
                                       </span>
                                     )}
                                   </div>
@@ -6902,7 +6902,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               <span>إدارة تيكتات العيلة ({tickets.length})</span>
                             </h3>
                             <p className="text-xs text-[#e6dccb]/80 mt-1">
-                              عرض كل تيكت بالشخص المستلم وحالته — الاستلام والقبول والرفض متاح لرتبة Dev فقط
+                              عرض كل تيكت بالشخص المستلم وحالته — الاستلام والقبول والرفض متاح لمسؤول التذاكر فقط
                             </p>
                           </div>
 
@@ -7101,7 +7101,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                       </div>
                                     ) : (
                                       <div className="pt-2 border-t border-white/10 text-[11px] text-amber-300/80 font-bold">
-                                        🔒 استلام التيكت أو قبول/رفض الطلبات مقتصر على أعضاء رول Dev فقط.
+                                        🔒 استلام التيكت أو قبول/رفض الطلبات مقتصر على مسؤول التذاكر فقط.
                                       </div>
                                     )}
                                   </div>

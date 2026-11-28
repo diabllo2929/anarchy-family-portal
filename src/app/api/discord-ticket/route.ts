@@ -90,14 +90,14 @@ export async function POST(req: Request) {
     const claimerLine =
       claimedByName || action === "claimed"
         ? claimedByDiscordId || (action === "claimed" && actorDiscordId)
-          ? `<@${claimedByDiscordId || actorDiscordId}> (\`${safeClaimer || "Dev"}\`)`
-          : `\`${safeClaimer || "Dev"}\``
-        : "⏳ في انتظار استلام أحد مطوري `Dev`";
+          ? `<@${claimedByDiscordId || actorDiscordId}> (\`${safeClaimer || "مسؤول التذاكر"}\`)`
+          : `\`${safeClaimer || "مسؤول التذاكر"}\``
+        : "⏳ في انتظار استلام مسؤول التذاكر";
 
     const safeActor = cleanName(actorName);
     const actorLine = actorDiscordId
-      ? `<@${actorDiscordId}> (\`${safeActor || "Dev"}\`)`
-      : `\`${safeActor || "Dev"}\``;
+      ? `<@${actorDiscordId}> (\`${safeActor || "مسؤول التذاكر"}\`)`
+      : `\`${safeActor || "مسؤول التذاكر"}\``;
 
     let statusBadge = "⏳ قيد المراجعة";
     let embedColor = meta.color;

@@ -741,6 +741,9 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [ticketActionLoadingId, setTicketActionLoadingId] = useState<string | null>(null);
   const [confirmCloseTicketId, setConfirmCloseTicketId] = useState<string | null>(null);
   const [adminTicketFilter, setAdminTicketFilter] = useState<"all" | "open" | "accepted" | "rejected">("all");
+  const [navSectionSearch, setNavSectionSearch] = useState("");
+  const [navSearchOpen, setNavSearchOpen] = useState(false);
+  const [rosterSearchQuery, setRosterSearchQuery] = useState("");
   const [ticketCategory, setTicketCategory] = useState<string>("complaint_report");
   const [ticketPriority, setTicketPriority] = useState<"normal" | "urgent" | "critical">("normal");
   const [ticketSubject, setTicketSubject] = useState<string>("");
@@ -3209,6 +3212,29 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     [members]
   );
 
+  const filteredRosterFamily = useMemo(() => {
+    const q = rosterSearchQuery.trim().toLowerCase();
+    if (!q) return familyMembersOnly;
+    return familyMembersOnly.filter(
+      (m) =>
+        String(m.ic_name || "").toLowerCase().includes(q) ||
+        String(m.discord_username || "").toLowerCase().includes(q) ||
+        getMemberRoles(m).some((r) => String(r).toLowerCase().includes(q))
+    );
+  }, [familyMembersOnly, rosterSearchQuery]);
+
+  const filteredRosterVisitors = useMemo(() => {
+    const q = rosterSearchQuery.trim().toLowerCase();
+    if (!q) return visitorMembersOnly;
+    return visitorMembersOnly.filter(
+      (v) =>
+        String(v.ic_name || "").toLowerCase().includes(q) ||
+        String(v.discord_username || "").toLowerCase().includes(q) ||
+        "زائر".includes(q) ||
+        "visitor".includes(q)
+    );
+  }, [visitorMembersOnly, rosterSearchQuery]);
+
   const filteredDropdownMembers = useMemo(() => {
     const q = memberSearchQuery.trim().toLowerCase();
     if (!q) return familyMembersOnly;
@@ -3271,6 +3297,31 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       lockScope: (lockedForAdmin ? "admin" : "family") as "admin" | "family",
     };
   });
+
+  const searchableSections = [
+    ...visibleNavItems,
+    ...(isAdmin
+      ? [
+          {
+            id: "admin" as TabType,
+            label: "لوحة القيادة / الأدمن",
+            icon: Settings,
+            isLocked: false,
+            lockScope: "admin" as const,
+          },
+        ]
+      : []),
+  ];
+
+  const matchingNavSections = useMemo(() => {
+    const q = navSectionSearch.trim().toLowerCase();
+    if (!q) return searchableSections;
+    return searchableSections.filter(
+      (s) =>
+        s.label.toLowerCase().includes(q) ||
+        String(s.id).toLowerCase().includes(q)
+    );
+  }, [navSectionSearch, visibleNavItems, isAdmin]);
 
   const selectedLogMemberObj = familyMembersOnly.find(
     (m) => m.ic_name.toLowerCase() === newLogMember.trim().toLowerCase()
@@ -3539,6 +3590,108 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* سيرش سريع على أقسام البوابة */}
+            <div className="relative">
+              <div className="flex items-center gap-1.5 bg-black/75 border border-white/15 focus-within:border-red-500/70 rounded-full px-3 py-1.5 transition-all">
+                <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                <input
+                  type="text"
+                  value={navSectionSearch}
+                  onFocus={() => setNavSearchOpen(true)}
+                  onBlur={() => setTimeout(() => setNavSearchOpen(false), 180)}
+                  onChange={(e) => {
+                    setNavSectionSearch(e.target.value);
+                    setNavSearchOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && matchingNavSections.length > 0) {
+                      const first = matchingNavSections[0];
+                      if (first.isLocked) {
+                        showLockedNotice(first.label, first.lockScope);
+                      } else {
+                        setActiveTab(first.id);
+                      }
+                      setNavSectionSearch("");
+                      setNavSearchOpen(false);
+                    }
+                  }}
+                  placeholder="بحث في الأقسام..."
+                  className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-24 sm:w-32 focus:w-36 sm:focus:w-44 transition-all"
+                />
+                {navSectionSearch && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setNavSectionSearch("");
+                    }}
+                    className="text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <AnimatePresence>
+                {navSearchOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute left-0 mt-2 w-56 max-h-72 overflow-y-auto rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-1.5 space-y-1 z-50"
+                  >
+                    {matchingNavSections.length === 0 ? (
+                      <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
+                        لا يوجد قسم بهذا الاسم
+                      </div>
+                    ) : (
+                      matchingNavSections.map((sec) => {
+                        const SecIcon = sec.icon;
+                        const isCur = activeTab === sec.id && !sec.isLocked;
+                        return (
+                          <button
+                            key={`nav-search-${sec.id}`}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              if (sec.isLocked) {
+                                showLockedNotice(sec.label, sec.lockScope);
+                              } else {
+                                setActiveTab(sec.id);
+                                setMoreMenuOpen(false);
+                              }
+                              setNavSectionSearch("");
+                              setNavSearchOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                              sec.isLocked
+                                ? "text-zinc-400 hover:bg-red-950/30"
+                                : isCur
+                                ? "bg-[#f5efe6] text-[#120809]"
+                                : "text-[#f5efe6]/90 hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <SecIcon
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  isCur ? "text-red-600" : "text-red-400"
+                                }`}
+                              />
+                              <span className="truncate">{sec.label}</span>
+                            </span>
+                            {sec.isLocked && (
+                              <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             {isAdmin && (
               <button
                 onClick={() => {
@@ -4174,13 +4327,13 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     </div>
                   </div>
 
-                  {visitorMembersOnly.length === 0 ? (
+                  {filteredRosterVisitors.length === 0 ? (
                     <div className="anarchy-glass rounded-[24px] p-6 text-center text-xs text-zinc-400">
                       لا يوجد زوار مسجلون حالياً.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-                      {visitorMembersOnly.map((visitor) => {
+                      {filteredRosterVisitors.map((visitor) => {
                         const isOnline = isMemberOnlineDiscord(visitor);
                         const visitorBadge = getRoleBadgeMeta("زائر");
 

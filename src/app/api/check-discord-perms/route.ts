@@ -175,8 +175,8 @@ export async function POST(req: Request) {
         .single();
 
       if (saved) updatedMember = saved;
-    } else if (isGang || isDev) {
-      const autoRoles = isDev ? ["Dev"] : ["Gang"];
+    } else if (isGang || isDev || finalDiscordId || cleanEmail) {
+      const autoRoles = isDev ? ["Dev"] : isGang ? ["Gang"] : ["زائر"];
       const uniqueKeyEmail = finalDiscordId
         ? `${finalDiscordId}@anarchy.discord`
         : cleanEmail || `${Date.now()}@anarchy.discord`;
@@ -191,7 +191,7 @@ export async function POST(req: Request) {
             discord_id: finalDiscordId,
             avatar_url: finalAvatarUrl,
             rank_name: autoRoles[0],
-            rank_order: isDev ? 3 : 6,
+            rank_order: isDev ? 3 : isGang ? 6 : 99,
             roles_list: autoRoles,
             role: isDev ? "admin" : "member",
             points: 0,

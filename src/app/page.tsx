@@ -674,7 +674,7 @@ export default function AnarchyPortal() {
       }
 
       for (const rem of cleanDb) {
-        if (!usedDbIds.has(rem.id) && rem.discord_id) {
+        if (!usedDbIds.has(rem.id) && (rem.discord_id || getMemberRoles(rem).includes("زائر"))) {
           merged.push(rem);
         }
       }
@@ -993,6 +993,14 @@ const [tickets, setTickets] = useState<any[]>([]);
           className:
             "bg-gradient-to-r from-[#53FC18]/20 to-emerald-500/20 text-[#53FC18] border border-[#53FC18]/55 shadow-[0_0_12px_rgba(83,252,24,0.25)]",
         };
+      case "زائر":
+      case "visitor":
+        return {
+          order: 99,
+          symbol: "\u25C7",
+          className:
+            "bg-gradient-to-r from-slate-800/90 to-zinc-900/90 text-slate-300 border border-slate-500/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+        };
       default:
         return {
           order: 99,
@@ -1268,17 +1276,18 @@ const TAB_ORDER: TabType[] = [
               isGang: Boolean(perms.isGang),
             });
             let resolvedSelf: Member | null = perms.member || me;
-            if (!resolvedSelf && (perms.isDev || perms.isGang)) {
+            if (!resolvedSelf && (perms.isDev || perms.isGang || dId || user.email)) {
+              const autoRoleLabel = perms.isDev ? "Dev" : perms.isGang ? "Gang" : "زائر";
               const tempSelf: any = {
-                id: `discord-${perms.resolvedDiscordId || dId}`,
+                id: `discord-${perms.resolvedDiscordId || dId || user.id}`,
                 email: `${perms.resolvedDiscordId || dId || Date.now()}@anarchy.discord`,
-                ic_name: perms.displayName || oauthName || dName || "Anarchy Member",
+                ic_name: perms.displayName || oauthName || dName || "زائر",
                 discord_username: perms.discordUsername || dName || "",
-                discord_id: perms.resolvedDiscordId || String(dId),
+                discord_id: perms.resolvedDiscordId || (dId ? String(dId) : null),
                 avatar_url: perms.discordAvatar || oauthAvatar || null,
-                rank_name: perms.isDev ? "Dev" : "Gang",
-                rank_order: perms.isDev ? 3 : 6,
-                roles_list: perms.isDev ? ["Dev"] : ["Gang"],
+                rank_name: autoRoleLabel,
+                rank_order: perms.isDev ? 3 : perms.isGang ? 6 : 99,
+                roles_list: [autoRoleLabel],
                 role: perms.isDev ? "super_admin" : "member",
                 points: 0,
                 tasks_completed_count: 0,
@@ -3183,6 +3192,23 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     [members]
   );
 
+  const visitorMembersOnly = useMemo(
+    () =>
+      members
+        .filter((m) => {
+          const rList = getMemberRoles(m);
+          return (
+            Number(m.rank_order || 99) >= 90 ||
+            (rList.length === 1 && rList[0] === "زائر") ||
+            rList.length === 0
+          );
+        })
+        .sort((a, b) =>
+          String(a.ic_name || "").localeCompare(String(b.ic_name || ""))
+        ),
+    [members]
+  );
+
   const filteredDropdownMembers = useMemo(() => {
     const q = memberSearchQuery.trim().toLowerCase();
     if (!q) return familyMembersOnly;
@@ -3993,18 +4019,24 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <div className="px-4 py-3 rounded-2xl bg-black/55 border border-white/15 text-center">
                       <span className="text-lg font-black text-emerald-400 block">
                         {onlineCount}
                       </span>
                       <span className="text-[10px] font-bold text-zinc-300">Online Discord</span>
                     </div>
-                    <div className="px-4 py-3 rounded-2xl bg-black/55 border border-white/15 text-center">
+                    <div className="px-4 py-3 rounded-2xl bg-black/55 border border-red-500/30 text-center">
                       <span className="text-lg font-black text-[#f5efe6] block">
                         {familyMembersOnly.length}
                       </span>
-                      <span className="text-[10px] font-bold text-zinc-300">إجمالي الأعضاء</span>
+                      <span className="text-[10px] font-bold text-red-300">أعضاء العيلة</span>
+                    </div>
+                    <div className="px-4 py-3 rounded-2xl bg-black/55 border border-slate-500/30 text-center">
+                      <span className="text-lg font-black text-slate-200 block">
+                        {visitorMembersOnly.length}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-400">الزوار</span>
                     </div>
                   </div>
                 </div>
@@ -4119,6 +4151,95 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       </SpotlightCard>
                     );
                   })}
+                </div>
+
+                {/* قسم الزوار المنفصل برول زائر */}
+                <div className="pt-4 space-y-4">
+                  <div className="anarchy-glass rounded-[26px] px-6 py-4 flex flex-wrap items-center justify-between gap-3 border border-slate-500/25">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-slate-800/80 border border-slate-500/35 flex items-center justify-center text-slate-300 font-black">
+                        ◇
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-black text-white flex items-center gap-2">
+                          <span>قسم الزوار</span>
+                          <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-500/40">
+                            {visitorMembersOnly.length} زائر
+                          </span>
+                        </h3>
+                        <p className="text-[11px] text-zinc-400">
+                          الأعضاء المسجلون في البوابة برول الزائر (Visitor)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {visitorMembersOnly.length === 0 ? (
+                    <div className="anarchy-glass rounded-[24px] p-6 text-center text-xs text-zinc-400">
+                      لا يوجد زوار مسجلون حالياً.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                      {visitorMembersOnly.map((visitor) => {
+                        const isOnline = isMemberOnlineDiscord(visitor);
+                        const visitorBadge = getRoleBadgeMeta("زائر");
+
+                        return (
+                          <SpotlightCard
+                            key={visitor.id}
+                            className="anarchy-glass rounded-[24px] p-4 border border-slate-500/20"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="relative shrink-0">
+                                {visitor.avatar_url ? (
+                                  <img
+                                    src={visitor.avatar_url}
+                                    alt={visitor.ic_name}
+                                    className="w-12 h-12 rounded-2xl object-cover border border-slate-500/40"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-600/40 flex items-center justify-center font-black text-base text-slate-300">
+                                    {visitor.ic_name.charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                                <span
+                                  className={`absolute -bottom-1 -left-1 w-3.5 h-3.5 rounded-full border-2 border-[#090506] ${
+                                    isOnline
+                                      ? "bg-emerald-500 shadow-[0_0_8px_#10b981]"
+                                      : "bg-zinc-600"
+                                  }`}
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <h4 className="font-black text-sm text-white truncate">
+                                  {visitor.ic_name}
+                                </h4>
+                                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-black tracking-wide px-2.5 py-0.5 rounded-lg ${visitorBadge.className}`}
+                                  >
+                                    <span className="text-[9px] leading-none opacity-90">
+                                      {visitorBadge.symbol}
+                                    </span>
+                                    <span>زائر</span>
+                                  </span>
+                                  {visitor.discord_username && (
+                                    <span
+                                      dir="ltr"
+                                      className="text-[10px] text-zinc-400 truncate"
+                                    >
+                                      @{visitor.discord_username}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </SpotlightCard>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -6197,11 +6318,16 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                         </div>
 
                         <div className="anarchy-glass rounded-[30px] p-6 space-y-4">
-                          <h3 className="text-base font-black text-white">
-                            التحكم في الأعضاء، تعدد الرولات، النقط، والتحذيرات (Warns)
-                          </h3>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-base font-black text-white">
+                              أعضاء العيلة برولاتهم ({familyMembersOnly.length})
+                            </h3>
+                            <span className="text-[11px] text-zinc-400">
+                              التحكم في الرولات، النقط، والتحذيرات (Warns)
+                            </span>
+                          </div>
 
-                          {members.map((m) => {
+                          {familyMembersOnly.map((m) => {
                             const memberWarns = warns.filter((w) => w.member_id === m.id);
                             const mRoles = getMemberRoles(m);
 

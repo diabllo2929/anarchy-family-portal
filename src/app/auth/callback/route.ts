@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code);
 
   if (sessionError || !sessionData.user) {
-    return NextResponse.redirect(`${origin}/login?error=auth_failed`);
+    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(sessionError?.message || "auth_failed")}`);
   }
 
   const user = sessionData.user;
@@ -171,7 +171,7 @@ export async function GET(request: Request) {
         roles_list: finalRoles,
       })
       .eq("id", existingMember.id);
-  } else if (hasDevRole || hasGangRole) {
+  } else {
     await supabase.from("members").insert({
       user_id: user.id,
       email: discordId ? `${discordId}@anarchy.discord` : email,

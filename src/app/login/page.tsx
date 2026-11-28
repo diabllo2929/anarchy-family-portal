@@ -30,6 +30,11 @@ export default function LoginPage() {
         router.replace("/");
       }
     };
+    const params = new URLSearchParams(window.location.search);
+    const urlErr = params.get("error");
+    if (urlErr) {
+      setErrorMsg(`فشل تسجيل الدخول: ${urlErr}`);
+    }
     checkExistingSession();
     return () => {
       mounted = false;

@@ -706,8 +706,21 @@ export default function AnarchyPortal() {
           (currentMember.discord_id && m.discord_id === currentMember.discord_id)
       );
       if (idx >= 0) {
+        const existing = prev[idx];
+        const sameRoles =
+          JSON.stringify(existing.roles_list || []) ===
+          JSON.stringify(currentMember.roles_list || []);
+        if (
+          existing.rank_name === currentMember.rank_name &&
+          existing.role === currentMember.role &&
+          existing.avatar_url === currentMember.avatar_url &&
+          existing.ic_name === currentMember.ic_name &&
+          sameRoles
+        ) {
+          return prev;
+        }
         const copy = [...prev];
-        copy[idx] = { ...copy[idx], ...currentMember };
+        copy[idx] = { ...existing, ...currentMember };
         return copy;
       }
       return [currentMember, ...prev];
@@ -1397,12 +1410,16 @@ const TAB_ORDER: TabType[] = [
     }
   }, [supabase, router, appDiscord]);
 
+  const initialLoadDoneRef = useRef(false);
   useEffect(() => {
-    fetchAllData();
-    fetchDiscordPresence();
+    if (!initialLoadDoneRef.current) {
+      initialLoadDoneRef.current = true;
+      fetchAllData();
+      fetchDiscordPresence();
+    }
     const interval = setInterval(fetchDiscordPresence, 30000);
     return () => clearInterval(interval);
-  }, [fetchAllData, fetchDiscordPresence]);
+  }, [fetchDiscordPresence]);
 
   const isMemberOnlineDiscord = (m: Member) => {
     if (!onlineDiscordUsers.length) return false;

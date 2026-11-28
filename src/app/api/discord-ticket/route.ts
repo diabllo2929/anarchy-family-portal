@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
 const TICKET_CHANNEL_WEBHOOK =
   "https://discord.com/api/webhooks/1576291226162962472/RtxYBalTyJ-hFaMeDUDbrHHTQP9qAdO6sDy-qeWBtwGvv7wDv8M-VVTcQGqYGyaDJVbm";
+
+const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 
 const CATEGORY_META: Record<
   string,
@@ -42,7 +45,54 @@ const PRIORITY_LABELS: Record<string, string> = {
 function cleanName(raw: string): string {
   return String(raw || "")
     .replace(/\s*\(@[^)]+\)\s*/g, "")
+    .replace(/\s*•\s*مسؤول التذاكر\s*/g, "")
     .trim();
+}
+
+function getServerSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+async function findExistingTicketMessageId(ticketCode: string): Promise<string | null> {
+  if (!BOT_TOKEN || !ticketCode) return null;
+  try {
+    const whRes = await fetch(TICKET_CHANNEL_WEBHOOK, { cache: "no-store" });
+    if (!whRes.ok) return null;
+    const whData = await whRes.json();
+    const channelId = whData?.channel_id;
+    if (!channelId) return null;
+
+    const msgsRes = await fetch(
+      `https://discord.com/api/v10/channels/${channelId}/messages?limit=30`,
+      {
+        headers: { Authorization: `Bot ${BOT_TOKEN}` },
+        cache: "no-store",
+      }
+    );
+    if (!msgsRes.ok) return null;
+    const msgs = await msgsRes.json();
+    if (!Array.isArray(msgs)) return null;
+
+    const needle = `#${ticketCode}`;
+    const found = msgs.find(
+      (m: any) =>
+        (typeof m.content === "string" && m.content.includes(needle)) ||
+        (Array.isArray(m.embeds) &&
+          m.embeds.some(
+            (e: any) =>
+              (typeof e.title === "string" && e.title.includes(needle)) ||
+              (typeof e.footer?.text === "string" && e.footer.text.includes(needle))
+          ))
+    );
+    return found?.id ? String(found.id) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -50,24 +100,52 @@ export async function POST(req: Request) {
     const body = await req.json();
     const {
       action = "created",
+      ticketId = "",
       discordMessageId = "",
       ticketCode: incomingCode,
-      category = "complaint_report",
-      priority = "normal",
-      subject = "",
-      details = "",
-      proofUrl = "",
-      memberIcName = "عضو غير معروف",
-      memberDiscordId = "",
-      memberDiscordUsername = "",
-      memberRank = "Gang",
-      claimedByName = "",
-      claimedByDiscordId = "",
+      category: bodyCategory,
+      priority: bodyPriority,
+      subject: bodySubject,
+      details: bodyDetails,
+      proofUrl: bodyProofUrl,
+      memberIcName: bodyMemberIcName,
+      memberDiscordId: bodyMemberDiscordId,
+      memberDiscordUsername: bodyMemberDiscordUsername,
+      memberRank: bodyMemberRank,
+      claimedByName: bodyClaimedByName,
+      claimedByDiscordId: bodyClaimedByDiscordId,
       actorName = "",
       actorDiscordId = "",
       decision = "accepted",
-      adminReply = "",
+      adminReply: bodyAdminReply,
     } = body;
+
+    const sb = getServerSupabase();
+    let dbTicket: any = null;
+
+    if (sb && (ticketId || incomingCode)) {
+      const query = sb.from("member_tickets").select("*");
+      const { data } = ticketId
+        ? await query.eq("id", ticketId).maybeSingle()
+        : await query.eq("ticket_code", incomingCode).maybeSingle();
+      dbTicket = data || null;
+    }
+
+    const ticketCode =
+      dbTicket?.ticket_code ||
+      incomingCode ||
+      `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const category = dbTicket?.category || bodyCategory || "complaint_report";
+    const priority = dbTicket?.priority || bodyPriority || "normal";
+    const subject = dbTicket?.subject ?? bodySubject ?? "";
+    const details = dbTicket?.details ?? bodyDetails ?? "";
+    const proofUrl = dbTicket?.proof_url ?? bodyProofUrl ?? "";
+    const memberIcName = dbTicket?.member_ic_name || bodyMemberIcName || "عضو العيلة";
+    const memberDiscordId = dbTicket?.member_discord_id || bodyMemberDiscordId || "";
+    const memberDiscordUsername =
+      dbTicket?.member_discord_username || bodyMemberDiscordUsername || "";
+    const memberRank = dbTicket?.member_rank || bodyMemberRank || "Gang";
 
     if (action === "created" && !String(details || "").trim()) {
       return NextResponse.json(
@@ -78,26 +156,37 @@ export async function POST(req: Request) {
 
     const meta = CATEGORY_META[category] || CATEGORY_META.complaint_report;
     const priorityText = PRIORITY_LABELS[priority] || PRIORITY_LABELS.normal;
-    const ticketCode =
-      incomingCode || `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const safeMemberName = cleanName(memberIcName) || "عضو العيلة";
     const memberLine = memberDiscordId
       ? `<@${memberDiscordId}> (\`${safeMemberName}\`)`
       : `\`${safeMemberName}\`${memberDiscordUsername ? ` (@${memberDiscordUsername})` : ""}`;
 
-    const safeClaimer = cleanName(claimedByName || actorName);
-    const claimerLine =
-      claimedByName || action === "claimed"
-        ? claimedByDiscordId || (action === "claimed" && actorDiscordId)
-          ? `<@${claimedByDiscordId || actorDiscordId}> (\`${safeClaimer || "مسؤول التذاكر"}\`)`
-          : `\`${safeClaimer || "مسؤول التذاكر"}\``
-        : "⏳ في انتظار استلام مسؤول التذاكر";
+    const rawClaimedName =
+      dbTicket?.claimed_by ||
+      bodyClaimedByName ||
+      (action === "claimed" || action === "decided" ? actorName : "");
+    const rawClaimedDiscordId =
+      dbTicket?.claimed_by_discord_id ||
+      bodyClaimedByDiscordId ||
+      (action === "claimed" || action === "decided" ? actorDiscordId : "");
 
-    const safeActor = cleanName(actorName);
+    const safeClaimer = cleanName(rawClaimedName);
+    const claimerLine = safeClaimer
+      ? rawClaimedDiscordId
+        ? `<@${rawClaimedDiscordId}> (\`${safeClaimer}\` • مسؤول التذاكر)`
+        : `\`${safeClaimer}\` (مسؤول التذاكر)`
+      : "⏳ في انتظار استلام مسؤول التذاكر";
+
+    const safeActor = cleanName(actorName) || "مسؤول التذاكر";
     const actorLine = actorDiscordId
-      ? `<@${actorDiscordId}> (\`${safeActor || "مسؤول التذاكر"}\`)`
-      : `\`${safeActor || "مسؤول التذاكر"}\``;
+      ? `<@${actorDiscordId}> (\`${safeActor}\`)`
+      : `\`${safeActor}\``;
+
+    const finalReply =
+      bodyAdminReply !== undefined
+        ? String(bodyAdminReply || "").trim()
+        : String(dbTicket?.admin_reply || "").trim();
 
     let statusBadge = "⏳ قيد المراجعة";
     let embedColor = meta.color;
@@ -109,15 +198,15 @@ export async function POST(req: Request) {
     if (action === "claimed") {
       statusBadge = "🔵 قيد المعالجة (تم الاستلام)";
       embedColor = 0x3b82f6;
-      topContent = `✋ **تم استلام التيكت** • \`#${ticketCode}\` | المستلم: ${
+      topContent = `✋ **تم استلام التيكت** • \`#${ticketCode}\` | مسؤول التذاكر: ${
         actorDiscordId ? `<@${actorDiscordId}>` : safeActor
       }`;
       footerStage = `تم الاستلام بواسطة ${safeActor}`;
     } else if (action === "decided") {
       const isAccepted = decision === "accepted";
       statusBadge = isAccepted
-        ? `✅ مقبولة (بواسطة ${safeActor})`
-        : `❌ مرفوضة (بواسطة ${safeActor})`;
+        ? `✅ مقبولة (بواسطة ${safeActor} • مسؤول التذاكر)`
+        : `❌ مرفوضة (بواسطة ${safeActor} • مسؤول التذاكر)`;
       embedColor = isAccepted ? 0x10b981 : 0xef4444;
       topContent = `${isAccepted ? "✅" : "❌"} **${
         isAccepted ? "تمت الموافقة على التيكت" : "تم رفض التيكت"
@@ -139,7 +228,7 @@ export async function POST(req: Request) {
     const descriptionLines = [
       "━━━━━━━━━━━━━━━━━━━━━━",
       `**📊 الحالة:** ${statusBadge}`,
-      `**🛠️ المستلم:** ${claimerLine}`,
+      `**🛠️ مسؤول التذاكر:** ${claimerLine}`,
       "━━━━━━━━━━━━━━━━━━━━━━",
       `**👤 مقدم التيكت:** ${memberLine}`,
       `**🎖️ الرتبة:** \`${String(memberRank || "Gang")}\``,
@@ -179,15 +268,21 @@ export async function POST(req: Request) {
       });
     }
 
-    if (action === "decided") {
-      const isAccepted = decision === "accepted";
+    if (action === "decided" || dbTicket?.status === "accepted" || dbTicket?.status === "rejected") {
+      const isAccepted =
+        action === "decided"
+          ? decision === "accepted"
+          : dbTicket?.status === "accepted";
+      const deciderDisplay =
+        action === "decided"
+          ? actorLine
+          : `\`${cleanName(dbTicket?.decided_by || safeActor)}\``;
+
       const decisionDetails = [
         `**القرار:** ${
           isAccepted ? "✅ تمت الموافقة بواسطة" : "❌ تم الرفض بواسطة"
-        } ${actorLine}`,
-        String(adminReply || "").trim()
-          ? `**الرد:** ${String(adminReply).trim().slice(0, 800)}`
-          : null,
+        } ${deciderDisplay}`,
+        finalReply ? `**الرد:** ${finalReply.slice(0, 800)}` : null,
       ]
         .filter(Boolean)
         .join("\n");
@@ -197,7 +292,9 @@ export async function POST(req: Request) {
         value: decisionDetails,
         inline: false,
       });
-    } else if (action === "closed") {
+    }
+
+    if (action === "closed") {
       fields.push({
         name: "🔒 حالة الإغلاق",
         value: `تم حل المشكلة وإغلاق التيكت وحذفه من البوابة بواسطة ${actorLine}.`,
@@ -225,25 +322,23 @@ export async function POST(req: Request) {
       },
     };
 
-    const hasExistingMessage = Boolean(String(discordMessageId || "").trim());
+    let targetMessageId =
+      String(dbTicket?.discord_message_id || discordMessageId || "").trim();
+
+    if (!targetMessageId && action !== "created") {
+      targetMessageId = (await findExistingTicketMessageId(ticketCode)) || "";
+    }
+
+    const hasExistingMessage = Boolean(targetMessageId);
     const targetUrl = hasExistingMessage
-      ? `${TICKET_CHANNEL_WEBHOOK}/messages/${String(discordMessageId).trim()}`
+      ? `${TICKET_CHANNEL_WEBHOOK}/messages/${targetMessageId}`
       : `${TICKET_CHANNEL_WEBHOOK}?wait=true`;
 
-    let res = await fetch(targetUrl, {
+    const res = await fetch(targetUrl, {
       method: hasExistingMessage ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-
-    // لو المسدج الأصلي اتمسح يدوياً من الديسكورد، ابعت مسدج محدث بديل عشان العملية متقفش
-    if (!res.ok && hasExistingMessage && res.status === 404) {
-      res = await fetch(`${TICKET_CHANNEL_WEBHOOK}?wait=true`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    }
 
     if (!res.ok) {
       const errText = await res.text();
@@ -254,12 +349,22 @@ export async function POST(req: Request) {
     }
 
     const discordMsg = await res.json().catch(() => null);
+    const resolvedMsgId = discordMsg?.id || targetMessageId || null;
+
+    if (sb && dbTicket?.id && resolvedMsgId && action !== "closed") {
+      try {
+        await sb
+          .from("member_tickets")
+          .update({ discord_message_id: resolvedMsgId })
+          .eq("id", dbTicket.id);
+      } catch {}
+    }
 
     return NextResponse.json({
       ok: true,
       ticketCode,
       categoryLabel: meta.label,
-      discordMessageId: discordMsg?.id || discordMessageId || null,
+      discordMessageId: resolvedMsgId,
     });
   } catch (err: any) {
     return NextResponse.json(

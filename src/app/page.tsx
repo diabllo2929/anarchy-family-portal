@@ -67,6 +67,7 @@ import {
   Send,
 } from "lucide-react";
 import AnarchyAnimatedLogo from "../components/AnarchyAnimatedLogo";
+import SyndicateIdCardModal from "../components/SyndicateIdCardModal";
 
 /* =========================================================================
    إعدادات الزرار العايم (بيانات سيرفر العيلة وحساب الدعم)
@@ -8066,131 +8067,18 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       {/* =================================================================== */}
       {/* Modal بطاقة الهوية العسكرية / الإجرامية (Syndicate ID Card)        */}
       {/* =================================================================== */}
-      <AnimatePresence>
-        {dossierMember && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setDossierMember(null)}
-            className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.92, y: 16 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.92, y: 16 }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-w-lg w-full rounded-[34px] bg-gradient-to-b from-[#1e070b] via-[#0e0406] to-[#060203] border border-[#f5efe6]/25 p-6 sm:p-7 shadow-[0_30px_80px_rgba(0,0,0,0.95)] space-y-5 relative overflow-hidden"
-            >
-              <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent" />
-
-              <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-                <div className="flex items-center gap-2">
-                  <IdCard className="w-5 h-5 text-red-500" />
-                  <span className="text-xs font-black tracking-[0.2em] text-[#f5efe6] uppercase">
-                    ANARCHY SYNDICATE • ID CARD
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDossierMember(null)}
-                  className="w-8 h-8 rounded-xl bg-white/10 hover:bg-red-500/30 flex items-center justify-center text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-4">
-                {dossierMember.avatar_url ? (
-                  <img
-                    src={dossierMember.avatar_url}
-                    alt={dossierMember.ic_name}
-                    className="w-20 h-20 rounded-2xl object-cover border-2 border-red-500/60 shrink-0"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-2xl bg-red-950/80 border border-red-500/40 flex items-center justify-center text-3xl font-black text-red-400 shrink-0">
-                    {dossierMember.ic_name.charAt(0).toUpperCase()}
-                  </div>
-                )}
-
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-xl sm:text-2xl font-black text-white truncate">
-                      {dossierMember.ic_name}
-                    </h3>
-                    <span
-                      className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
-                        isMemberOnlineDiscord(dossierMember)
-                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/50"
-                          : "bg-zinc-800 text-zinc-300 border-white/10"
-                      }`}
-                    >
-                      {isMemberOnlineDiscord(dossierMember) ? "● ACTIVE" : "○ STANDBY"}
-                    </span>
-                  </div>
-
-                  <p dir="ltr" className="text-xs font-mono text-red-300 text-right">
-                    SERIAL: ANC-{dossierMember.id.slice(0, 8).toUpperCase()}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {[...getMemberRoles(dossierMember)]
-  .sort((a, b) => getRoleBadgeMeta(a).order - getRoleBadgeMeta(b).order)
-  .map((rl) => {
-    const badgeMeta = getRoleBadgeMeta(rl);
-    return (
-      <span
-        key={rl}
-        className={`inline-flex items-center gap-1 text-[10px] font-black tracking-wide px-2.5 py-0.5 rounded-md ${badgeMeta.className}`}
-      >
-        <span className="text-[9px] leading-none">{badgeMeta.symbol}</span>
-        <span>{rl}</span>
-      </span>
-    );
-  })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3.5 rounded-2xl bg-black/65 border border-white/10">
-                  <span className="text-lg font-black text-[#f5efe6] block">
-                    {dossierMember.points}
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold">النقاط (PTS)</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-black/65 border border-white/10">
-                  <span className="text-lg font-black text-emerald-400 block">
-                    {dossierMember.tasks_completed_count || 0}
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold">التاسكات</span>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-black/65 border border-white/10">
-                  <span className="text-lg font-black text-amber-400 block">
-                    {warns.filter((w) => w.member_id === dossierMember.id).length}
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-bold">تحذيرات نشطة</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-black/60 border border-white/10 text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-zinc-400">Discord Handle:</span>
-                  <span dir="ltr" className="font-bold text-white">
-                    {dossierMember.discord_username
-                      ? `@${dossierMember.discord_username}`
-                      : "غير مربوط"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-400">الرتبة القيادية:</span>
-                  <span className="font-black text-red-400">{dossierMember.rank_name}</span>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <SyndicateIdCardModal
+        member={dossierMember}
+        onClose={() => setDossierMember(null)}
+        isOnline={dossierMember ? isMemberOnlineDiscord(dossierMember) : false}
+        warnsCount={
+          dossierMember
+            ? warns.filter((w) => w.member_id === dossierMember.id).length
+            : 0
+        }
+        roles={dossierMember ? getMemberRoles(dossierMember) : []}
+        getRoleBadgeMeta={getRoleBadgeMeta}
+      />
 
       {/* Modal تكبير الصورة */}
       {selectedPhoto && (

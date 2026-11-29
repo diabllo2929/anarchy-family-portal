@@ -3680,218 +3680,156 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
-      <header className="sticky top-3 z-40 max-w-[1680px] mx-auto px-2 sm:px-4 overflow-visible">
-        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-visible">
+      <header className="sticky top-2.5 z-40 max-w-[1540px] mx-auto px-3 sm:px-6 space-y-2 overflow-visible">
+        {/* المستوى العلوي: البراند + البحث السريع + لوحة القيادة وهوية العضو */}
+        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-5 py-2 flex items-center justify-between gap-3 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
-          {/* يمين: لوجو واسم العيلة مضغوط باحترافية */}
+          {/* يمين: اللوجو المتحرك واسم العيلة */}
           <button
             onClick={() => {
               setActiveTab("home");
               setMoreMenuOpen(false);
             }}
-            className="flex items-center gap-2 shrink-0 cursor-pointer group"
+            className="flex items-center gap-3 shrink-0 cursor-pointer group"
           >
             <div className="relative">
-              <div className="absolute -inset-1 rounded-full bg-red-600/30 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute -inset-1 rounded-full bg-red-600/35 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
               <AnarchyAnimatedLogo size="sm" />
             </div>
-            <div className="text-right hidden sm:block">
-              <div className="flex items-center gap-1">
-                <span className="font-black text-xs xl:text-sm tracking-[0.1em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
+            <div className="text-right">
+              <div className="flex items-center gap-1.5">
+                <span className="font-black text-sm sm:text-base tracking-[0.14em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
                   ANARCHY
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
               </div>
-              <span className="text-[7px] font-black tracking-[0.2em] text-[#d7c7b0]/70 uppercase block mt-0.5">
-                SYNDICATE
+              <span className="text-[8px] font-black tracking-[0.24em] text-[#d7c7b0]/75 uppercase block mt-0.5">
+                KAYAN • SYNDICATE
               </span>
             </div>
           </button>
 
-          {/* منتصف: جميع الـ 13 قسم ظاهرة بالكامل دفعة واحدة بدون سكرول أو قوائم مخفية */}
-          <nav className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 bg-black/75 border border-white/12 rounded-full p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-visible">
-            {visibleNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id && !item.isLocked;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    if (item.isLocked) {
-                      showLockedNotice(item.label, item.lockScope);
-                      return;
+          {/* منتصف: شريط بحث سريع مدمج للأقسام */}
+          <div className="relative hidden md:block flex-1 max-w-xs mx-auto">
+            <div className="flex items-center gap-2 bg-black/75 border border-white/15 focus-within:border-red-500/70 rounded-full px-3.5 py-1.5 transition-all">
+              <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
+              <input
+                type="text"
+                value={navSectionSearch}
+                onFocus={() => setNavSearchOpen(true)}
+                onBlur={() => setTimeout(() => setNavSearchOpen(false), 180)}
+                onChange={(e) => {
+                  setNavSectionSearch(e.target.value);
+                  setNavSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && matchingNavSections.length > 0) {
+                    const first = matchingNavSections[0];
+                    if (first.isLocked) {
+                      showLockedNotice(first.label, first.lockScope);
+                    } else {
+                      setActiveTab(first.id);
                     }
-                    setActiveTab(item.id);
-                    setMoreMenuOpen(false);
-                  }}
-                  title={
-                    item.isLocked
-                      ? item.lockScope === "family"
-                        ? `${item.label} (مقفول — لأعضاء العيلة فقط)`
-                        : `${item.label} (مقفول — للإدارة فقط)`
-                      : item.label
+                    setNavSectionSearch("");
+                    setNavSearchOpen(false);
                   }
-                  className={`relative px-1.5 xl:px-2 py-1.5 rounded-full text-[10px] xl:text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                    item.isLocked
-                      ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
-                      : active
-                      ? "text-[#120809]"
-                      : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
-                  }`}
+                }}
+                placeholder="انتقال سريع لأي قسم..."
+                className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-full"
+              />
+              {navSectionSearch && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setNavSectionSearch("");
+                  }}
+                  className="text-zinc-400 hover:text-white cursor-pointer"
                 >
-                  {active && (
-                    <motion.div
-                      layoutId="topNavPill"
-                      transition={{ type: "spring", stiffness: 460, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-gradient-to-b from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] shadow-[0_4px_18px_rgba(245,239,230,0.42)] border border-white"
-                    />
-                  )}
-                  <Icon
-                    className={`relative z-10 w-3 h-3 shrink-0 transition-colors ${
-                      item.isLocked
-                        ? "text-zinc-500"
-                        : active
-                        ? "text-red-600"
-                        : "text-red-400"
-                    }`}
-                  />
-                  <span className="relative z-10">{item.label}</span>
-                  {item.isLocked && (
-                    <Lock className="relative z-10 w-2.5 h-2.5 text-amber-400/90 shrink-0" />
-                  )}
+                  <X className="w-3 h-3" />
                 </button>
-              );
-            })}
-          </nav>
+              )}
+            </div>
 
-          {/* يسار: البحث السريع + لوحة القيادة + بطاقة العضو + الخروج */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNavSearchOpen((prev) => !prev)}
-                title="بحث سريع في الأقسام"
-                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
-                  navSearchOpen
-                    ? "bg-[#f5efe6] text-[#120809] border-white"
-                    : "bg-black/70 border-white/15 text-[#f5efe6]/80 hover:text-white hover:border-red-500/60"
-                }`}
-              >
-                <Search className="w-3.5 h-3.5" />
-              </button>
-
-              <AnimatePresence>
-                {navSearchOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute left-0 mt-2.5 w-64 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-2 space-y-1.5 z-50"
-                  >
-                    <div className="flex items-center gap-2 bg-black/80 border border-white/15 focus-within:border-red-500/70 rounded-xl px-3 py-2">
-                      <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                      <input
-                        type="text"
-                        autoFocus
-                        value={navSectionSearch}
-                        onChange={(e) => setNavSectionSearch(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && matchingNavSections.length > 0) {
-                            const first = matchingNavSections[0];
-                            if (first.isLocked) {
-                              showLockedNotice(first.label, first.lockScope);
+            <AnimatePresence>
+              {navSearchOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 left-0 mt-2 max-h-64 overflow-y-auto rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-1.5 space-y-1 z-50"
+                >
+                  {matchingNavSections.length === 0 ? (
+                    <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
+                      لا يوجد قسم بهذا الاسم
+                    </div>
+                  ) : (
+                    matchingNavSections.map((sec) => {
+                      const SecIcon = sec.icon;
+                      const isCur = activeTab === sec.id && !sec.isLocked;
+                      return (
+                        <button
+                          key={`nav-search-${sec.id}`}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            if (sec.isLocked) {
+                              showLockedNotice(sec.label, sec.lockScope);
                             } else {
-                              setActiveTab(first.id);
+                              setActiveTab(sec.id);
                             }
                             setNavSectionSearch("");
                             setNavSearchOpen(false);
-                          }
-                        }}
-                        placeholder="اكتب اسم القسم..."
-                        className="bg-transparent text-xs font-bold text-white placeholder:text-zinc-400 outline-none w-full"
-                      />
-                      {navSectionSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setNavSectionSearch("")}
-                          className="text-zinc-400 hover:text-white cursor-pointer"
+                          }}
+                          className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                            sec.isLocked
+                              ? "text-zinc-400 hover:bg-red-950/30"
+                              : isCur
+                              ? "bg-[#f5efe6] text-[#120809]"
+                              : "text-[#f5efe6]/90 hover:bg-white/10"
+                          }`}
                         >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="max-h-64 overflow-y-auto space-y-1">
-                      {matchingNavSections.length === 0 ? (
-                        <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
-                          لا يوجد قسم بهذا الاسم
-                        </div>
-                      ) : (
-                        matchingNavSections.map((sec) => {
-                          const SecIcon = sec.icon;
-                          const isCur = activeTab === sec.id && !sec.isLocked;
-                          return (
-                            <button
-                              key={`nav-search-${sec.id}`}
-                              type="button"
-                              onClick={() => {
-                                if (sec.isLocked) {
-                                  showLockedNotice(sec.label, sec.lockScope);
-                                } else {
-                                  setActiveTab(sec.id);
-                                  setMoreMenuOpen(false);
-                                }
-                                setNavSectionSearch("");
-                                setNavSearchOpen(false);
-                              }}
-                              className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                                sec.isLocked
-                                  ? "text-zinc-400 hover:bg-red-950/30"
-                                  : isCur
-                                  ? "bg-[#f5efe6] text-[#120809]"
-                                  : "text-[#f5efe6]/90 hover:bg-white/10"
+                          <span className="flex items-center gap-2 truncate">
+                            <SecIcon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isCur ? "text-red-600" : "text-red-400"
                               }`}
-                            >
-                              <span className="flex items-center gap-2 truncate">
-                                <SecIcon
-                                  className={`w-3.5 h-3.5 shrink-0 ${
-                                    isCur ? "text-red-600" : "text-red-400"
-                                  }`}
-                                />
-                                <span className="truncate">{sec.label}</span>
-                              </span>
-                              {sec.isLocked && (
-                                <Lock className="w-3 h-3 text-amber-400 shrink-0" />
-                              )}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                            />
+                            <span className="truncate">{sec.label}</span>
+                          </span>
+                          {sec.isLocked && (
+                            <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
+          {/* يسار: لوحة القيادة + بطاقة الهوية + زر الخروج */}
+          <div className="flex items-center gap-2 shrink-0">
             {isAdmin && (
               <button
                 onClick={() => {
                   setActiveTab("admin");
                   setMoreMenuOpen(false);
                 }}
-                className={`px-2.5 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition-all shrink-0 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all shrink-0 ${
                   activeTab === "admin"
                     ? "btn-cream-ivory ring-2 ring-red-500 shadow-[0_0_25px_rgba(239,68,68,0.5)]"
                     : "btn-cream-crimson animate-sheen shadow-[0_6px_22px_rgba(220,38,38,0.45)]"
                 }`}
               >
-                <Settings className="w-3 h-3 shrink-0" />
+                <Settings className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">لوحة القيادة</span>
                 <span className="sm:hidden">الأدمن</span>
                 {pendingAppsCount > 0 && (
-                  <span className="bg-black text-amber-300 border border-amber-400/40 text-[9px] font-black px-1.5 rounded-full">
+                  <span className="bg-black text-amber-300 border border-amber-400/40 text-[10px] font-black px-1.5 rounded-full">
                     {pendingAppsCount}
                   </span>
                 )}
@@ -3902,7 +3840,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
               type="button"
               onClick={() => currentMember && setDossierMember(currentMember)}
               title="عرض بطاقة هويتك (Syndicate ID)"
-              className="hidden 2xl:flex items-center gap-1.5 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-2.5 pr-1 py-0.5 rounded-full cursor-pointer transition-all shrink-0"
+              className="hidden sm:flex items-center gap-2 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-3 pr-1.5 py-1 rounded-full cursor-pointer transition-all shrink-0"
             >
               {currentMember?.avatar_url ? (
                 <img
@@ -3916,11 +3854,11 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 </div>
               )}
               <div className="text-right leading-tight">
-                <span className="text-[10px] font-black text-white block max-w-[70px] truncate">
+                <span className="text-[11px] font-black text-white block max-w-[90px] truncate">
                   {currentMember?.discord_username || currentMember?.ic_name || currentUserEmail.split("@")[0]}
                 </span>
-                <span className="text-[8px] font-black text-red-400 block max-w-[75px] truncate">
-                  {currentMemberRoles[0] || "عضو"}
+                <span className="text-[9px] font-black text-red-400 block max-w-[95px] truncate">
+                  {currentMemberRoles.join(" • ")}
                 </span>
               </div>
             </button>
@@ -3943,6 +3881,62 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
           </div>
         </div>
 
+        {/* المستوى السفلي: جميع الـ 13 قسم موزعة بالتساوي بمسافات مريحة وواضحة */}
+        <nav className="hidden lg:flex items-center justify-between gap-1 rounded-full bg-[#0b0305]/92 backdrop-blur-2xl border border-[#f5efe6]/15 shadow-[0_14px_35px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] px-2.5 py-1.5">
+          {visibleNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id && !item.isLocked;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (item.isLocked) {
+                    showLockedNotice(item.label, item.lockScope);
+                    return;
+                  }
+                  setActiveTab(item.id);
+                  setMoreMenuOpen(false);
+                }}
+                title={
+                  item.isLocked
+                    ? item.lockScope === "family"
+                      ? `${item.label} (مقفول — لأعضاء العيلة فقط)`
+                      : `${item.label} (مقفول — للإدارة فقط)`
+                    : item.label
+                }
+                className={`relative flex-1 justify-center px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+                  item.isLocked
+                    ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
+                    : active
+                    ? "text-[#120809]"
+                    : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
+                }`}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="topNavPill"
+                    transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-b from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] shadow-[0_4px_18px_rgba(245,239,230,0.42)] border border-white"
+                  />
+                )}
+                <Icon
+                  className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors ${
+                    item.isLocked
+                      ? "text-zinc-500"
+                      : active
+                      ? "text-red-600"
+                      : "text-red-400"
+                  }`}
+                />
+                <span className="relative z-10">{item.label}</span>
+                {item.isLocked && (
+                  <Lock className="relative z-10 w-2.5 h-2.5 text-amber-400/90 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
         <AnimatePresence>
           {mobileNavOpen && (
             <motion.div
@@ -3950,7 +3944,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.98 }}
               transition={{ duration: 0.2 }}
-              className="lg:hidden mt-2.5 rounded-3xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_25px_60px_rgba(0,0,0,0.92)] p-4 space-y-3"
+              className="lg:hidden mt-2 rounded-3xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_25px_60px_rgba(0,0,0,0.92)] p-4 space-y-3"
             >
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {visibleNavItems.map((item) => {

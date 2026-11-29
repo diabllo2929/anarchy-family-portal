@@ -264,14 +264,14 @@ function AnarchyHeroTitle() {
           className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
               ? "bg-red-600/30"
-              : "bg-white/[0.08] group-hover:bg-white/[0.14]"
+              : "bg-[#f5efe6]/[0.10] group-hover:bg-[#f5efe6]/[0.16]"
           }`}
         />
       </div>
 
       <h1
         onMouseLeave={() => setHoveredIndex(null)}
-        className="relative z-10 flex items-center justify-center gap-1 sm:gap-2.5 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
+        className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-3 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
@@ -285,11 +285,11 @@ function AnarchyHeroTitle() {
                   ? `translateY(-10px) scale(1.15) rotate(${index % 2 === 0 ? -2 : 2}deg)`
                   : "translateY(0px) scale(1) rotate(0deg)",
                 textShadow: isHovered
-                  ? "0 0 26px rgba(239, 68, 68, 0.95), 0 0 12px rgba(255, 255, 255, 0.7)"
-                  : "0 6px 24px rgba(255, 255, 255, 0.22)",
+                  ? "0 0 26px rgba(239, 68, 68, 0.95), 0 0 12px rgba(245, 239, 230, 0.65)"
+                  : undefined,
               }}
               className={`relative inline-block cursor-pointer transition-all duration-200 ease-out ${
-                isHovered ? "text-[#ff3333]" : "text-[#f7f3eb]"
+                isHovered ? "text-[#ff3333]" : "anarchy-cream-letter"
               }`}
             >
               {char}
@@ -340,8 +340,8 @@ function AnarchyHeroTitle() {
       </h1>
 
       <div className="relative z-10 mt-3 flex items-center gap-4">
-        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-white/70 to-transparent" />
-        <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-zinc-300">
+        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-[#f5efe6]/75 to-transparent" />
+        <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-[#e8dcc8]">
           {subWord.map((char, idx) => (
             <span
               key={idx}
@@ -351,10 +351,10 @@ function AnarchyHeroTitle() {
             </span>
           ))}
         </div>
-        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-white/70 to-transparent" />
+        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-[#f5efe6]/75 to-transparent" />
       </div>
 
-      <p className="mt-2.5 text-[11px] sm:text-xs font-medium text-zinc-400 tracking-[0.16em] opacity-80">
+      <p className="mt-2.5 text-[11px] sm:text-xs font-medium text-[#d7c7b0]/85 tracking-[0.16em]">
         عائلة الأناركي • منظمة الظل
       </p>
     </div>
@@ -3322,16 +3322,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
-      <header className="sticky top-3 z-40 max-w-[1560px] mx-auto px-2.5 sm:px-4 overflow-visible">
-        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.12),inset_0_1px_0_rgba(255,255,255,0.16)] px-3 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 overflow-visible">
+      <header className="sticky top-3 z-40 max-w-[1520px] mx-auto px-3 sm:px-6 overflow-visible">
+        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.12),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
+          {/* يمين: لوجو واسم العيلة */}
           <button
             onClick={() => {
               setActiveTab("home");
               setMoreMenuOpen(false);
             }}
-            className="flex items-center gap-2.5 shrink-0 cursor-pointer group pl-1"
+            className="flex items-center gap-3 shrink-0 cursor-pointer group"
           >
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-red-600/30 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -3339,20 +3340,24 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             </div>
             <div className="text-right">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-sm sm:text-base tracking-[0.12em] text-white group-hover:text-red-400 transition-colors leading-none">
+                <span className="font-black text-base tracking-[0.12em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
                   ANARCHY
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
               </div>
-              <span className="text-[8px] font-black tracking-[0.26em] text-[#e6dccb]/70 uppercase block mt-0.5">
+              <span className="text-[8px] font-black tracking-[0.26em] text-[#d7c7b0]/75 uppercase block mt-1">
                 KAYAN • SYNDICATE
               </span>
             </div>
           </button>
 
-          <nav className="hidden lg:flex flex-1 min-w-0 justify-center items-center gap-0.5 bg-black/70 border border-white/12 rounded-full p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-x-auto no-scrollbar">
+          {/* منتصف: شريط الأقسام الأساسي بمساحات واسعة ومريحة */}
+          <nav className="hidden lg:flex items-center justify-start gap-1 bg-black/70 border border-white/12 rounded-full p-1.5 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-visible">
             {visibleNavItems
-              .filter((item) => item.id !== "about" && item.id !== "rules")
+              .filter(
+                (item) =>
+                  !["about", "rules", "vault", "weapons"].includes(item.id)
+              )
               .map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id && !item.isLocked;
@@ -3374,12 +3379,12 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           : `${item.label} (مقفول — للإدارة فقط)`
                         : item.label
                     }
-                    className={`relative px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    className={`relative px-3.5 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                       item.isLocked
                         ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
                         : active
                         ? "text-[#120809]"
-                        : "text-[#f5efe6]/80 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
+                        : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
                     }`}
                   >
                     {active && (
@@ -3406,26 +3411,27 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 );
               })}
 
+            {/* قائمة المزيد (عن العيلة • القوانين • الخزنة • لوج السلاح) */}
             <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen((prev) => !prev)}
-                className={`relative px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition-all ${
-                  activeTab === "about" || activeTab === "rules"
+                className={`relative px-3.5 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
+                  ["about", "rules", "vault", "weapons"].includes(activeTab)
                     ? "bg-gradient-to-b from-[#fffdf9] to-[#dfd0b8] text-[#120809] shadow-[0_4px_20px_rgba(245,239,230,0.4)]"
-                    : "text-[#f5efe6]/80 hover:text-white hover:bg-white/[0.07]"
+                    : "text-[#f5efe6]/85 hover:text-white hover:bg-white/[0.08]"
                 }`}
               >
                 <BookOpen
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    activeTab === "about" || activeTab === "rules"
+                    ["about", "rules", "vault", "weapons"].includes(activeTab)
                       ? "text-red-600"
                       : "text-red-400"
                   }`}
                 />
-                <span>عن العيلة</span>
+                <span>المزيد</span>
                 <ChevronDown
-                  className={`w-3 h-3 transition-transform duration-200 ${
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     moreMenuOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -3438,143 +3444,160 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
                     transition={{ duration: 0.16 }}
-                    className="absolute left-0 mt-2.5 w-48 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.92)] p-1.5 space-y-1 z-50"
+                    className="absolute left-0 mt-2.5 w-52 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.92)] p-1.5 space-y-1 z-50"
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("about");
-                        setMoreMenuOpen(false);
-                      }}
-                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-2.5 cursor-pointer transition-all ${
-                        activeTab === "about"
-                          ? "bg-[#f5efe6] text-[#120809]"
-                          : "text-[#f5efe6]/85 hover:bg-white/10"
-                      }`}
-                    >
-                      <BookOpen className="w-3.5 h-3.5 text-red-500" />
-                      <span>نبذة عن العيلة</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("rules");
-                        setMoreMenuOpen(false);
-                      }}
-                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-2.5 cursor-pointer transition-all ${
-                        activeTab === "rules"
-                          ? "bg-[#f5efe6] text-[#120809]"
-                          : "text-[#f5efe6]/85 hover:bg-white/10"
-                      }`}
-                    >
-                      <Scale className="w-3.5 h-3.5 text-red-500" />
-                      <span>قوانين العيلة</span>
-                    </button>
+                    {visibleNavItems
+                      .filter((item) =>
+                        ["about", "rules", "vault", "weapons"].includes(item.id)
+                      )
+                      .map((subItem) => {
+                        const SubIcon = subItem.icon;
+                        const isSubActive = activeTab === subItem.id && !subItem.isLocked;
+                        return (
+                          <button
+                            key={`more-${subItem.id}`}
+                            type="button"
+                            onClick={() => {
+                              if (subItem.isLocked) {
+                                showLockedNotice(subItem.label, subItem.lockScope);
+                                return;
+                              }
+                              setActiveTab(subItem.id);
+                              setMoreMenuOpen(false);
+                            }}
+                            className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                              subItem.isLocked
+                                ? "text-zinc-400 hover:bg-red-950/30"
+                                : isSubActive
+                                ? "bg-[#f5efe6] text-[#120809]"
+                                : "text-[#f5efe6]/85 hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <SubIcon
+                                className={`w-3.5 h-3.5 ${
+                                  isSubActive ? "text-red-600" : "text-red-400"
+                                }`}
+                              />
+                              <span>{subItem.label}</span>
+                            </span>
+                            {subItem.isLocked && (
+                              <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
           </nav>
 
+          {/* يسار: أيقونة البحث السريع + لوحة القيادة + بطاقة العضو + الخروج */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* سيرش سريع على أقسام البوابة */}
             <div className="relative">
-              <div className="flex items-center gap-1.5 bg-black/75 border border-white/15 focus-within:border-red-500/70 rounded-full px-3 py-1.5 transition-all">
-                <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                <input
-                  type="text"
-                  value={navSectionSearch}
-                  onFocus={() => setNavSearchOpen(true)}
-                  onBlur={() => setTimeout(() => setNavSearchOpen(false), 180)}
-                  onChange={(e) => {
-                    setNavSectionSearch(e.target.value);
-                    setNavSearchOpen(true);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && matchingNavSections.length > 0) {
-                      const first = matchingNavSections[0];
-                      if (first.isLocked) {
-                        showLockedNotice(first.label, first.lockScope);
-                      } else {
-                        setActiveTab(first.id);
-                      }
-                      setNavSectionSearch("");
-                      setNavSearchOpen(false);
-                    }
-                  }}
-                  placeholder="بحث في الأقسام..."
-                  className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-16 xl:w-24 focus:w-36 transition-all"
-                />
-                {navSectionSearch && (
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setNavSectionSearch("");
-                    }}
-                    className="text-zinc-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => setNavSearchOpen((prev) => !prev)}
+                title="بحث سريع في الأقسام"
+                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+                  navSearchOpen
+                    ? "bg-[#f5efe6] text-[#120809] border-white"
+                    : "bg-black/70 border-white/15 text-[#f5efe6]/80 hover:text-white hover:border-red-500/60"
+                }`}
+              >
+                <Search className="w-4 h-4" />
+              </button>
 
               <AnimatePresence>
                 {navSearchOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-0 mt-2 w-56 max-h-72 overflow-y-auto rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-1.5 space-y-1 z-50"
+                    className="absolute left-0 mt-2.5 w-64 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-2 space-y-1.5 z-50"
                   >
-                    {matchingNavSections.length === 0 ? (
-                      <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
-                        لا يوجد قسم بهذا الاسم
-                      </div>
-                    ) : (
-                      matchingNavSections.map((sec) => {
-                        const SecIcon = sec.icon;
-                        const isCur = activeTab === sec.id && !sec.isLocked;
-                        return (
-                          <button
-                            key={`nav-search-${sec.id}`}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              if (sec.isLocked) {
-                                showLockedNotice(sec.label, sec.lockScope);
-                              } else {
-                                setActiveTab(sec.id);
-                                setMoreMenuOpen(false);
-                              }
-                              setNavSectionSearch("");
-                              setNavSearchOpen(false);
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                              sec.isLocked
-                                ? "text-zinc-400 hover:bg-red-950/30"
-                                : isCur
-                                ? "bg-[#f5efe6] text-[#120809]"
-                                : "text-[#f5efe6]/90 hover:bg-white/10"
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <SecIcon
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  isCur ? "text-red-600" : "text-red-400"
-                                }`}
-                              />
-                              <span className="truncate">{sec.label}</span>
-                            </span>
-                            {sec.isLocked && (
-                              <Lock className="w-3 h-3 text-amber-400 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })
-                    )}
+                    <div className="flex items-center gap-2 bg-black/80 border border-white/15 focus-within:border-red-500/70 rounded-xl px-3 py-2">
+                      <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                      <input
+                        type="text"
+                        autoFocus
+                        value={navSectionSearch}
+                        onChange={(e) => setNavSectionSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && matchingNavSections.length > 0) {
+                            const first = matchingNavSections[0];
+                            if (first.isLocked) {
+                              showLockedNotice(first.label, first.lockScope);
+                            } else {
+                              setActiveTab(first.id);
+                            }
+                            setNavSectionSearch("");
+                            setNavSearchOpen(false);
+                          }
+                        }}
+                        placeholder="اكتب اسم القسم..."
+                        className="bg-transparent text-xs font-bold text-white placeholder:text-zinc-400 outline-none w-full"
+                      />
+                      {navSectionSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setNavSectionSearch("")}
+                          className="text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto space-y-1">
+                      {matchingNavSections.length === 0 ? (
+                        <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
+                          لا يوجد قسم بهذا الاسم
+                        </div>
+                      ) : (
+                        matchingNavSections.map((sec) => {
+                          const SecIcon = sec.icon;
+                          const isCur = activeTab === sec.id && !sec.isLocked;
+                          return (
+                            <button
+                              key={`nav-search-${sec.id}`}
+                              type="button"
+                              onClick={() => {
+                                if (sec.isLocked) {
+                                  showLockedNotice(sec.label, sec.lockScope);
+                                } else {
+                                  setActiveTab(sec.id);
+                                  setMoreMenuOpen(false);
+                                }
+                                setNavSectionSearch("");
+                                setNavSearchOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                                sec.isLocked
+                                  ? "text-zinc-400 hover:bg-red-950/30"
+                                  : isCur
+                                  ? "bg-[#f5efe6] text-[#120809]"
+                                  : "text-[#f5efe6]/90 hover:bg-white/10"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <SecIcon
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isCur ? "text-red-600" : "text-red-400"
+                                  }`}
+                                />
+                                <span className="truncate">{sec.label}</span>
+                              </span>
+                              {sec.isLocked && (
+                                <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -3666,54 +3689,43 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       key={item.id}
                       onClick={() => {
                         if (item.isLocked) {
-                          setMobileNavOpen(false);
                           showLockedNotice(item.label, item.lockScope);
                           return;
                         }
                         setActiveTab(item.id);
                         setMobileNavOpen(false);
                       }}
-                      className={`px-3.5 py-3 rounded-2xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                      className={`px-3.5 py-3 rounded-2xl text-xs font-black flex items-center justify-between gap-2 transition-all cursor-pointer ${
                         item.isLocked
-                          ? "bg-black/45 border border-white/10 text-zinc-500"
+                          ? "bg-black/40 border border-white/10 text-zinc-400"
                           : active
                           ? "btn-cream-ivory"
-                          : "bg-black/60 border border-white/12 text-[#f5efe6]/85 hover:bg-white/10"
+                          : "bg-white/[0.04] border border-white/10 text-[#f5efe6]/85 hover:bg-white/10"
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            item.isLocked
-                              ? "text-zinc-500"
-                              : active
-                              ? "text-red-600"
-                              : "text-red-400"
-                          }`}
-                        />
-                        <span>{item.label}</span>
-                      </div>
-                      {item.isLocked && (
-                        <Lock className="w-3.5 h-3.5 text-amber-400/90 shrink-0" />
-                      )}
+                      <span className="flex items-center gap-2 truncate">
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? "text-red-600" : "text-red-400"}`} />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.isLocked && <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
                     </button>
                   );
                 })}
               </div>
-
               <div className="pt-2 border-t border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-xs font-black text-white">
-                    {currentMember?.discord_username || currentMember?.ic_name || currentUserEmail.split("@")[0]}
-                  </span>
-                  <span className="text-[10px] font-black text-red-400 bg-red-500/15 px-2 py-0.5 rounded-md">
-                    {currentMemberRoles.join(" • ")}
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    if (currentMember) setDossierMember(currentMember);
+                  }}
+                  className="text-xs font-bold text-[#f5efe6] hover:text-red-400 transition-colors cursor-pointer"
+                >
+                  {currentMember?.ic_name || currentUserEmail}
+                </button>
                 <button
                   onClick={handleLogout}
-                  className="text-xs font-black text-red-400 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/15 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-red-950/70 border border-red-500/40 text-xs font-black text-red-300 flex items-center gap-1.5 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>خروج</span>

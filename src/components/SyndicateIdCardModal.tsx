@@ -118,8 +118,8 @@ export default function SyndicateIdCardModal({
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
     setTilt({
-      rx: (0.5 - py) * 12,
-      ry: (px - 0.5) * 14,
+      rx: (0.5 - py) * 3,
+      ry: (px - 0.5) * 3.5,
       gx: px * 100,
       gy: py * 100,
       active: true,
@@ -175,9 +175,7 @@ export default function SyndicateIdCardModal({
                 transform: tilt.active
                   ? `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
                   : "perspective(1200px) rotateX(0deg) rotateY(0deg)",
-                transition: tilt.active
-                  ? "transform 0.09s ease-out"
-                  : "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
+                transition: "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
               className="relative rounded-[34px] bg-gradient-to-b from-[#1e070c] via-[#0d0305] to-[#050102] border border-[#f5efe6]/30 shadow-[0_35px_95px_rgba(0,0,0,0.96),0_0_50px_rgba(220,38,38,0.22)] overflow-hidden"
             >
@@ -185,7 +183,7 @@ export default function SyndicateIdCardModal({
               <div
                 aria-hidden="true"
                 style={{
-                  opacity: tilt.active ? 0.85 : 0.28,
+                  opacity: tilt.active ? 0.34 : 0.12,
                   background: `
                     radial-gradient(420px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255, 255, 255, 0.22), rgba(239, 68, 68, 0.16) 35%, rgba(251, 191, 36, 0.1) 58%, transparent 78%),
                     linear-gradient(${115 + (tilt.gx - 50) * 0.8}deg, transparent 20%, rgba(245, 239, 230, 0.12) 48%, rgba(239, 68, 68, 0.14) 52%, transparent 80%)
@@ -253,10 +251,10 @@ export default function SyndicateIdCardModal({
                         <img
                           src={member.avatar_url}
                           alt={member.ic_name}
-                          className="w-22 h-22 sm:w-24 sm:h-24 rounded-3xl object-cover border-2 border-[#f5efe6]/40 shadow-[0_12px_30px_rgba(0,0,0,0.9)] bg-[#120406]"
+                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover border-2 border-[#f5efe6]/40 shadow-[0_12px_30px_rgba(0,0,0,0.9)] bg-[#120406]"
                         />
                       ) : (
-                        <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-red-950 to-black border-2 border-red-500/50 flex items-center justify-center text-3xl font-black text-red-400 shadow-xl">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-red-950 to-black border-2 border-red-500/50 flex items-center justify-center text-3xl font-black text-red-400 shadow-xl">
                           {member.ic_name.charAt(0).toUpperCase()}
                         </div>
                       )}

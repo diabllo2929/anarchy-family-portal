@@ -3851,8 +3851,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
       {/* 2. الهيدر العلوي الجبار */}
       <header className="sticky top-2.5 z-40 max-w-[1640px] mx-auto px-3 sm:px-6 space-y-2.5 overflow-visible">
-        {/* المستوى العلوي: البراند + البحث السريع + لوحة القيادة وهوية العضو */}
-        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-5 py-2 flex items-center justify-between gap-3 overflow-visible">
+        {/* المستوى العلوي: البراند يمين + زر لوحة القيادة الفخم في المنتصف + حساب العضو يسار */}
+        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
           {/* يمين: اللوجو الدموي واسم العيلة */}
@@ -3880,154 +3880,90 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             </div>
           </button>
 
-          {/* منتصف: شريط بحث سريع مدمج للأقسام */}
-          <div className="relative hidden md:block flex-1 max-w-xs mx-auto">
-            <div className="flex items-center gap-2 bg-black/75 border border-white/15 focus-within:border-red-500/70 rounded-full px-3.5 py-1.5 transition-all">
-              <Search className="w-3.5 h-3.5 text-red-400 shrink-0" />
-              <input
-                type="text"
-                value={navSectionSearch}
-                onFocus={() => setNavSearchOpen(true)}
-                onBlur={() => setTimeout(() => setNavSearchOpen(false), 180)}
-                onChange={(e) => {
-                  setNavSectionSearch(e.target.value);
-                  setNavSearchOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && matchingNavSections.length > 0) {
-                    const first = matchingNavSections[0];
-                    if (first.isLocked) {
-                      showLockedNotice(first.label, first.lockScope);
-                    } else {
-                      setActiveTab(first.id);
-                    }
-                    setNavSectionSearch("");
-                    setNavSearchOpen(false);
-                  }
-                }}
-                placeholder="انتقال سريع لأي قسم..."
-                className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-full"
+          {/* منتصف: زر داش الأدمن الملكي (Command Center) */}
+          {isAdmin ? (
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03, y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setActiveTab("admin");
+                setMoreMenuOpen(false);
+              }}
+              className={`group relative overflow-hidden px-5 sm:px-7 py-2 rounded-full flex items-center gap-2.5 cursor-pointer transition-all shrink-0 border ${
+                activeTab === "admin"
+                  ? "bg-gradient-to-r from-[#fff7e8] via-[#f3dfc1] to-[#dab888] text-[#140709] border-white shadow-[0_0_32px_rgba(243,223,193,0.55)]"
+                  : "bg-gradient-to-r from-[#2b080e] via-[#4a0d16] to-[#23060b] hover:from-[#3d0b14] hover:via-[#63111d] hover:to-[#32080f] text-[#fff7e8] border-amber-400/45 shadow-[0_8px_28px_rgba(220,38,38,0.42),inset_0_1px_0_rgba(255,247,232,0.22)]"
+              }`}
+            >
+              {/* لمعة ضوئية عابرة على زر الأدمن */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent"
               />
-              {navSectionSearch && (
-                <button
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    setNavSectionSearch("");
-                  }}
-                  className="text-zinc-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
-            <AnimatePresence>
-              {navSearchOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 left-0 mt-2 max-h-64 overflow-y-auto rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-1.5 space-y-1 z-50"
-                >
-                  {matchingNavSections.length === 0 ? (
-                    <div className="px-3 py-3 text-[11px] text-zinc-400 text-center">
-                      لا يوجد قسم بهذا الاسم
-                    </div>
-                  ) : (
-                    matchingNavSections.map((sec) => {
-                      const SecIcon = sec.icon;
-                      const isCur = activeTab === sec.id && !sec.isLocked;
-                      return (
-                        <button
-                          key={`nav-search-${sec.id}`}
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            if (sec.isLocked) {
-                              showLockedNotice(sec.label, sec.lockScope);
-                            } else {
-                              setActiveTab(sec.id);
-                            }
-                            setNavSectionSearch("");
-                            setNavSearchOpen(false);
-                          }}
-                          className={`w-full px-3 py-2 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                            sec.isLocked
-                              ? "text-zinc-400 hover:bg-red-950/30"
-                              : isCur
-                              ? "bg-[#f5efe6] text-[#120809]"
-                              : "text-[#f5efe6]/90 hover:bg-white/10"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <SecIcon
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                isCur ? "text-red-600" : "text-red-400"
-                              }`}
-                            />
-                            <span className="truncate">{sec.label}</span>
-                          </span>
-                          {sec.isLocked && (
-                            <Lock className="w-3 h-3 text-amber-400 shrink-0" />
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* يسار: لوحة القيادة + بطاقة الهوية + زر الخروج */}
-          <div className="flex items-center gap-2 shrink-0">
-            {isAdmin && (
-              <button
-                onClick={() => {
-                  setActiveTab("admin");
-                  setMoreMenuOpen(false);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all shrink-0 ${
+              <span
+                className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center ${
                   activeTab === "admin"
-                    ? "btn-cream-ivory ring-2 ring-red-500 shadow-[0_0_25px_rgba(239,68,68,0.5)]"
-                    : "btn-cream-crimson animate-sheen shadow-[0_6px_22px_rgba(220,38,38,0.45)]"
+                    ? "bg-red-600 text-white"
+                    : "bg-gradient-to-br from-amber-400 to-red-600 text-[#120406] shadow-[0_0_12px_rgba(251,191,36,0.6)]"
                 }`}
               >
-                <Settings className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">لوحة القيادة</span>
-                <span className="sm:hidden">الأدمن</span>
-                {pendingAppsCount > 0 && (
-                  <span className="bg-black text-amber-300 border border-amber-400/40 text-[10px] font-black px-1.5 rounded-full">
-                    {pendingAppsCount}
-                  </span>
-                )}
-              </button>
-            )}
+                <Crown className="w-3.5 h-3.5" />
+              </span>
 
+              <div className="relative z-10 text-right leading-none">
+                <span className="text-xs sm:text-[13px] font-black tracking-wide block">
+                  لوحة القيادة
+                </span>
+                <span
+                  className={`text-[8px] font-black tracking-[0.2em] uppercase block mt-0.5 ${
+                    activeTab === "admin" ? "text-red-700" : "text-amber-300/85"
+                  }`}
+                >
+                  COMMAND CENTER
+                </span>
+              </div>
+
+              {pendingAppsCount > 0 && (
+                <span className="relative z-10 bg-amber-400 text-[#140709] text-[10px] font-black px-2 py-0.5 rounded-full shadow-[0_0_12px_rgba(251,191,36,0.8)] animate-pulse">
+                  {pendingAppsCount}
+                </span>
+              )}
+            </motion.button>
+          ) : (
+            <div className="hidden md:flex items-center gap-2 px-4 py-1 rounded-full bg-white/[0.03] border border-white/10">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              <span className="text-[10px] font-black tracking-[0.22em] text-[#d7c7b0]/75 uppercase">
+                ANARCHY OFFICIAL PORTAL
+              </span>
+            </div>
+          )}
+
+          {/* يسار: بطاقة الهوية + زر الخروج */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => currentMember && setDossierMember(currentMember)}
               title="عرض بطاقة هويتك (Syndicate ID)"
-              className="hidden sm:flex items-center gap-2 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-3 pr-1.5 py-1 rounded-full cursor-pointer transition-all shrink-0"
+              className="hidden sm:flex items-center gap-2.5 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-3.5 pr-1.5 py-1 rounded-full cursor-pointer transition-all shrink-0"
             >
               {currentMember?.avatar_url ? (
                 <img
                   src={currentMember.avatar_url}
                   alt=""
-                  className="w-6 h-6 rounded-full object-cover border border-red-500/70"
+                  className="w-7 h-7 rounded-full object-cover border border-red-500/70"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-red-950 border border-red-500/50 flex items-center justify-center text-[10px] font-black text-red-400">
+                <div className="w-7 h-7 rounded-full bg-red-950 border border-red-500/50 flex items-center justify-center text-[11px] font-black text-red-400">
                   {(currentMember?.ic_name || currentUserEmail).charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="text-right leading-tight">
-                <span className="text-[11px] font-black text-white block max-w-[90px] truncate">
+                <span className="text-[11px] font-black text-white block max-w-[105px] truncate">
                   {currentMember?.discord_username || currentMember?.ic_name || currentUserEmail.split("@")[0]}
                 </span>
-                <span className="text-[9px] font-black text-red-400 block max-w-[95px] truncate">
+                <span className="text-[9px] font-black text-red-400 block max-w-[105px] truncate">
                   {currentMemberRoles.join(" • ")}
                 </span>
               </div>
@@ -4036,22 +3972,22 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             <button
               onClick={handleLogout}
               title="تسجيل الخروج"
-              className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-black/65 border border-white/12 hover:border-red-500/50 text-zinc-300 hover:text-red-400 transition-all cursor-pointer shrink-0"
+              className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-black/65 border border-white/12 hover:border-red-500/50 text-zinc-300 hover:text-red-400 transition-all cursor-pointer shrink-0"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
             </button>
 
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-full bg-[#f5efe6] text-[#120809] font-black cursor-pointer shrink-0"
+              className="lg:hidden flex items-center justify-center w-9 h-9 rounded-full bg-[#f5efe6] text-[#120809] font-black cursor-pointer shrink-0"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* المستوى السفلي: شريط الأقسام المكبّر والمُلوّن بألوان فخمة متناسقة */}
+        {/* المستوى السفلي: شريط الأقسام المكبّر والمُلوّن مع أنيميشن عند الوقوف على أي قسم */}
         <nav className="hidden lg:flex items-center justify-between gap-1.5 rounded-[24px] bg-gradient-to-b from-[#130508]/95 to-[#080203]/98 backdrop-blur-2xl border border-[#f3dfc1]/18 shadow-[0_18px_42px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,247,232,0.1)] px-3 py-2">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
@@ -4061,98 +3997,140 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
               string,
               {
                 chip: string;
-                hover: string;
+                hoverBg: string;
+                hoverBorder: string;
+                hoverGlow: string;
+                underline: string;
                 activeBg: string;
                 activeText: string;
               }
             > = {
               home: {
                 chip: "bg-red-500/20 text-red-400",
-                hover: "hover:bg-red-950/35 hover:border-red-500/35",
+                hoverBg: "hover:bg-red-950/40",
+                hoverBorder: "hover:border-red-500/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(239,68,68,0.28)]",
+                underline: "via-red-400",
                 activeBg:
                   "from-[#fff7e8] via-[#f3dfc1] to-[#dab888] border-white shadow-[0_6px_22px_rgba(243,223,193,0.42)]",
                 activeText: "text-[#140709]",
               },
               apply: {
                 chip: "bg-rose-500/20 text-rose-400",
-                hover: "hover:bg-rose-950/35 hover:border-rose-500/35",
+                hoverBg: "hover:bg-rose-950/40",
+                hoverBorder: "hover:border-rose-500/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(244,63,94,0.28)]",
+                underline: "via-rose-400",
                 activeBg:
                   "from-rose-500 via-red-600 to-red-800 border-rose-300/60 shadow-[0_6px_22px_rgba(225,29,72,0.5)]",
                 activeText: "text-white",
               },
               roster: {
                 chip: "bg-amber-500/20 text-amber-300",
-                hover: "hover:bg-amber-950/30 hover:border-amber-500/35",
+                hoverBg: "hover:bg-amber-950/35",
+                hoverBorder: "hover:border-amber-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(245,158,11,0.28)]",
+                underline: "via-amber-300",
                 activeBg:
                   "from-amber-300 via-amber-500 to-amber-700 border-amber-200/70 shadow-[0_6px_22px_rgba(245,158,11,0.45)]",
                 activeText: "text-[#140902]",
               },
               tasks: {
                 chip: "bg-emerald-500/20 text-emerald-400",
-                hover: "hover:bg-emerald-950/30 hover:border-emerald-500/35",
+                hoverBg: "hover:bg-emerald-950/35",
+                hoverBorder: "hover:border-emerald-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(16,185,129,0.28)]",
+                underline: "via-emerald-400",
                 activeBg:
                   "from-emerald-400 via-emerald-600 to-emerald-800 border-emerald-200/60 shadow-[0_6px_22px_rgba(16,185,129,0.45)]",
                 activeText: "text-white",
               },
               leaderboard: {
                 chip: "bg-yellow-400/20 text-yellow-300",
-                hover: "hover:bg-yellow-950/30 hover:border-yellow-400/35",
+                hoverBg: "hover:bg-yellow-950/35",
+                hoverBorder: "hover:border-yellow-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(250,204,21,0.28)]",
+                underline: "via-yellow-300",
                 activeBg:
                   "from-yellow-300 via-amber-400 to-orange-600 border-yellow-200/70 shadow-[0_6px_22px_rgba(250,204,21,0.45)]",
                 activeText: "text-[#160a02]",
               },
               shop: {
                 chip: "bg-violet-500/20 text-violet-300",
-                hover: "hover:bg-violet-950/35 hover:border-violet-500/35",
+                hoverBg: "hover:bg-violet-950/40",
+                hoverBorder: "hover:border-violet-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(139,92,246,0.28)]",
+                underline: "via-violet-400",
                 activeBg:
                   "from-violet-500 via-purple-600 to-indigo-800 border-violet-300/60 shadow-[0_6px_22px_rgba(139,92,246,0.48)]",
                 activeText: "text-white",
               },
               vault: {
                 chip: "bg-orange-400/20 text-orange-300",
-                hover: "hover:bg-orange-950/30 hover:border-orange-400/35",
+                hoverBg: "hover:bg-orange-950/35",
+                hoverBorder: "hover:border-orange-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(251,146,60,0.28)]",
+                underline: "via-orange-300",
                 activeBg:
                   "from-amber-200 via-yellow-500 to-amber-700 border-amber-100/70 shadow-[0_6px_22px_rgba(217,119,6,0.48)]",
                 activeText: "text-[#140802]",
               },
               weapons: {
                 chip: "bg-orange-500/20 text-orange-400",
-                hover: "hover:bg-orange-950/35 hover:border-orange-500/35",
+                hoverBg: "hover:bg-orange-950/40",
+                hoverBorder: "hover:border-orange-500/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(249,115,22,0.28)]",
+                underline: "via-orange-400",
                 activeBg:
                   "from-orange-500 via-red-600 to-red-900 border-orange-300/60 shadow-[0_6px_22px_rgba(234,88,12,0.5)]",
                 activeText: "text-white",
               },
               tickets: {
                 chip: "bg-cyan-500/20 text-cyan-300",
-                hover: "hover:bg-cyan-950/35 hover:border-cyan-500/35",
+                hoverBg: "hover:bg-cyan-950/40",
+                hoverBorder: "hover:border-cyan-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(6,182,212,0.28)]",
+                underline: "via-cyan-300",
                 activeBg:
                   "from-cyan-400 via-sky-500 to-blue-700 border-cyan-200/60 shadow-[0_6px_22px_rgba(6,182,212,0.45)]",
                 activeText: "text-white",
               },
               rules: {
                 chip: "bg-sky-500/20 text-sky-300",
-                hover: "hover:bg-sky-950/35 hover:border-sky-500/35",
+                hoverBg: "hover:bg-sky-950/40",
+                hoverBorder: "hover:border-sky-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]",
+                underline: "via-sky-300",
                 activeBg:
                   "from-sky-400 via-blue-600 to-indigo-800 border-sky-200/60 shadow-[0_6px_22px_rgba(59,130,246,0.45)]",
                 activeText: "text-white",
               },
               gallery: {
                 chip: "bg-pink-500/20 text-pink-300",
-                hover: "hover:bg-pink-950/35 hover:border-pink-500/35",
+                hoverBg: "hover:bg-pink-950/40",
+                hoverBorder: "hover:border-pink-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(236,72,153,0.28)]",
+                underline: "via-pink-300",
                 activeBg:
                   "from-pink-500 via-rose-600 to-rose-800 border-pink-200/60 shadow-[0_6px_22px_rgba(236,72,153,0.48)]",
                 activeText: "text-white",
               },
               streamers: {
                 chip: "bg-fuchsia-500/20 text-fuchsia-300",
-                hover: "hover:bg-fuchsia-950/35 hover:border-fuchsia-500/35",
+                hoverBg: "hover:bg-fuchsia-950/40",
+                hoverBorder: "hover:border-fuchsia-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(217,70,239,0.28)]",
+                underline: "via-fuchsia-300",
                 activeBg:
                   "from-fuchsia-500 via-purple-600 to-purple-900 border-fuchsia-200/60 shadow-[0_6px_22px_rgba(192,38,211,0.48)]",
                 activeText: "text-white",
               },
               about: {
                 chip: "bg-[#f3dfc1]/20 text-[#f3dfc1]",
-                hover: "hover:bg-[#f3dfc1]/10 hover:border-[#f3dfc1]/35",
+                hoverBg: "hover:bg-[#f3dfc1]/12",
+                hoverBorder: "hover:border-[#f3dfc1]/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(243,223,193,0.25)]",
+                underline: "via-[#f3dfc1]",
                 activeBg:
                   "from-[#f3dfc1] via-[#dab888] to-[#b88c54] border-[#fff7e8]/80 shadow-[0_6px_22px_rgba(218,184,136,0.45)]",
                 activeText: "text-[#140804]",
@@ -4162,8 +4140,11 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             const tone = palette[item.id] || palette.home;
 
             return (
-              <button
+              <motion.button
                 key={item.id}
+                whileHover={{ y: -2.5, scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
                 onClick={() => {
                   if (item.isLocked) {
                     showLockedNotice(item.label, item.lockScope);
@@ -4179,12 +4160,12 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       : `${item.label} (مقفول — للإدارة فقط)`
                     : item.label
                 }
-                className={`relative flex-1 justify-center px-2 py-2.5 rounded-2xl text-xs xl:text-[12.5px] font-black flex items-center gap-1.5 whitespace-nowrap border transition-all cursor-pointer ${
+                className={`group relative overflow-hidden flex-1 justify-center px-2 py-2.5 rounded-2xl text-xs xl:text-[12.5px] font-black flex items-center gap-1.5 whitespace-nowrap border transition-colors duration-200 cursor-pointer ${
                   item.isLocked
                     ? "border-transparent text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 hover:border-amber-500/30"
                     : active
                     ? `border-transparent ${tone.activeText}`
-                    : `border-transparent text-[#f5efe6]/90 hover:text-white ${tone.hover}`
+                    : `border-transparent text-[#f5efe6]/90 hover:text-white ${tone.hoverBg} ${tone.hoverBorder} ${tone.hoverGlow}`
                 }`}
               >
                 {active && (
@@ -4194,8 +4175,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     className={`absolute inset-0 rounded-2xl bg-gradient-to-b border ${tone.activeBg}`}
                   />
                 )}
+
+                {/* خط إضاءة سفلي يظهر بنعومة عند الوقوف بالماوس على القسم */}
+                {!active && !item.isLocked && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute bottom-0 inset-x-2 h-[2px] bg-gradient-to-r from-transparent ${tone.underline} to-transparent opacity-0 scale-x-50 group-hover:opacity-100 group-hover:scale-x-100 transition-all duration-300`}
+                  />
+                )}
+
                 <span
-                  className={`relative z-10 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  className={`relative z-10 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${
                     item.isLocked
                       ? "bg-white/5 text-zinc-500"
                       : active
@@ -4205,11 +4195,13 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                 </span>
-                <span className="relative z-10">{item.label}</span>
+                <span className="relative z-10 transition-transform duration-200 group-hover:-translate-x-0.5">
+                  {item.label}
+                </span>
                 {item.isLocked && (
                   <Lock className="relative z-10 w-3 h-3 text-amber-400/90 shrink-0" />
                 )}
-              </button>
+              </motion.button>
             );
           })}
         </nav>

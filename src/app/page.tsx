@@ -242,15 +242,16 @@ function extractVideoThumbnail(url?: string | null): string | null {
 
 /* شكل كلمة ANARCHY FAMILY المتحرك حرف بحرف مع نقط دم طبيعية عند الوقوف على الحرف */
 function AnarchyHeroTitle() {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const mainWord = "ANARCHY".split("");
   const subWord = "FAMILY".split("");
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const dropletsConfig = [
-    { left: "18%", delay: 0.04, duration: 0.78, width: 3.5, height: 11 },
-    { left: "46%", delay: 0.22, duration: 0.92, width: 4.5, height: 14 },
-    { left: "72%", delay: 0.42, duration: 0.72, width: 3, height: 10 },
-    { left: "86%", delay: 0.14, duration: 0.86, width: 3.5, height: 12 },
+    { left: "16%", width: 3.5, height: 10, delay: 0.04, duration: 1.35 },
+    { left: "34%", width: 5, height: 14, delay: 0.22, duration: 1.55 },
+    { left: "54%", width: 3, height: 9, delay: 0.12, duration: 1.25 },
+    { left: "72%", width: 4.5, height: 13, delay: 0.34, duration: 1.5 },
+    { left: "86%", width: 3.2, height: 10, delay: 0.18, duration: 1.35 },
   ];
 
   return (
@@ -262,65 +263,36 @@ function AnarchyHeroTitle() {
         <div
           className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
-              ? "bg-red-600/25 scale-115"
+              ? "bg-red-600/25"
               : "bg-white/[0.08] group-hover:bg-white/[0.14]"
           }`}
         />
       </div>
 
       <motion.h1
-        initial="hidden"
-        animate="visible"
         onMouseLeave={() => setHoveredIndex(null)}
-        variants={{
-          hidden: {},
-          visible: {
-            transition: {
-              staggerChildren: 0.08,
-              delayChildren: 0.1,
-            },
-          },
-        }}
         className="relative z-10 flex items-center justify-center gap-1 sm:gap-2.5 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
-
           return (
             <motion.span
               key={index}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseLeave={() => setHoveredIndex(null)}
-              variants={{
-                hidden: {
-                  opacity: 0,
-                  y: 36,
-                  scale: 0.85,
-                  filter: "blur(10px)",
-                },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  filter: "blur(0px)",
-                  transition: {
-                    type: "spring",
-                    damping: 16,
-                    stiffness: 180,
-                  },
-                },
-              }}
+              initial={{ opacity: 0, y: 24, scale: 0.9 }}
               animate={
                 isHovered
                   ? {
-                      y: -9,
-                      scale: 1.14,
+                      y: -10,
+                      scale: 1.15,
                       rotate: index % 2 === 0 ? -2 : 2,
                       textShadow:
                         "0 0 24px rgba(220, 38, 38, 0.9), 0 0 10px rgba(255, 255, 255, 0.75)",
                       transition: { type: "spring", stiffness: 420, damping: 15 },
                     }
                   : {
+                      opacity: 1,
                       y: 0,
                       scale: 1,
                       rotate: 0,
@@ -328,48 +300,13 @@ function AnarchyHeroTitle() {
                       transition: { type: "spring", stiffness: 320, damping: 22 },
                     }
               }
-              className={`relative inline-block cursor-pointer bg-clip-text text-transparent transition-all duration-200 ${
+              className={`relative inline-block cursor-pointer bg-clip-text text-transparent transition-colors duration-200 ${
                 isHovered
                   ? "bg-gradient-to-b from-white via-[#ffd6d6] to-red-500"
                   : "bg-gradient-to-b from-white via-zinc-100 to-zinc-500"
               }`}
             >
               {char}
-
-              <motion.span
-                aria-hidden="true"
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: isHovered ? 0 : [0, 0.85, 0],
-                  textShadow: [
-                    "0 0 0px rgba(255,255,255,0)",
-                    "0 0 22px rgba(255,255,255,0.9)",
-                    "0 0 0px rgba(255,255,255,0)",
-                  ],
-                }}
-                transition={{
-                  duration: 1.4,
-                  repeat: Infinity,
-                  repeatDelay: 3.2,
-                  delay: index * 0.14,
-                  ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute inset-0 text-white"
-              >
-                {char}
-              </motion.span>
-
-              <motion.span
-                aria-hidden="true"
-                initial={false}
-                animate={{
-                  opacity: isHovered ? 0.55 : 0,
-                }}
-                transition={{ duration: 0.2 }}
-                className="pointer-events-none absolute inset-0 text-red-600 blur-[5px]"
-              >
-                {char}
-              </motion.span>
 
               {isHovered && (
                 <div
@@ -378,9 +315,8 @@ function AnarchyHeroTitle() {
                 >
                   <motion.span
                     initial={{ scaleX: 0, opacity: 0 }}
-                    animate={{ scaleX: 1, opacity: 0.9 }}
-                    exit={{ scaleX: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
+                    animate={{ scaleX: 1, opacity: 0.92 }}
+                    transition={{ duration: 0.18 }}
                     className="absolute top-0 left-[12%] right-[12%] h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-red-600 to-transparent"
                   />
 
@@ -400,9 +336,9 @@ function AnarchyHeroTitle() {
                         scaleX: 0.8,
                       }}
                       animate={{
-                        y: [-2, 6, 44],
+                        y: [-2, 6, 46],
                         opacity: [0, 0.98, 0.92, 0],
-                        scaleY: [0.4, 1.35, 0.85],
+                        scaleY: [0.4, 1.38, 0.85],
                         scaleX: [0.85, 0.72, 1.05],
                       }}
                       transition={{
@@ -422,29 +358,12 @@ function AnarchyHeroTitle() {
         })}
       </motion.h1>
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.75, duration: 0.6 }}
-        className="relative z-10 mt-3 flex items-center gap-4"
-      >
-        <motion.span
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ delay: 0.85, duration: 0.7, ease: "easeOut" }}
-          className="h-[1px] w-12 sm:w-20 origin-right bg-gradient-to-l from-white/70 to-transparent"
-        />
-
+      <div className="relative z-10 mt-3 flex items-center gap-4">
+        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-white/70 to-transparent" />
         <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-zinc-300">
           {subWord.map((char, idx) => (
             <motion.span
               key={idx}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                delay: 0.8 + idx * 0.06,
-                duration: 0.4,
-              }}
               whileHover={{
                 color: "#ffffff",
                 scale: 1.25,
@@ -456,27 +375,15 @@ function AnarchyHeroTitle() {
             </motion.span>
           ))}
         </div>
+        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-white/70 to-transparent" />
+      </div>
 
-        <motion.span
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ delay: 0.85, duration: 0.7, ease: "easeOut" }}
-          className="h-[1px] w-12 sm:w-20 origin-left bg-gradient-to-r from-white/70 to-transparent"
-        />
-      </motion.div>
-
-      <motion.p
-        initial={{ opacity: 0, letterSpacing: "0.05em" }}
-        animate={{ opacity: 0.75, letterSpacing: "0.18em" }}
-        transition={{ delay: 1.2, duration: 0.8 }}
-        className="mt-2.5 text-[11px] sm:text-xs font-medium text-zinc-400"
-      >
-        ╪╣╪º╪ª┘ä╪⌐ ╪º┘ä╪ú┘å╪º╪▒┘â┘è ΓÇó ┘à┘å╪╕┘à╪⌐ ╪º┘ä╪╕┘ä
-      </motion.p>
+      <p className="mt-2.5 text-[11px] sm:text-xs font-medium text-zinc-400 tracking-[0.16em] opacity-80">
+        عائلة الأناركي • منظمة الظل
+      </p>
     </div>
   );
 }
-
 function SpotlightCard({
   children,
   className = "",

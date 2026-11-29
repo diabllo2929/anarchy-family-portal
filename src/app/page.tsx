@@ -245,51 +245,244 @@ function extractVideoThumbnail(url?: string | null): string | null {
 /* شكل كلمة ANARCHY FAMILY المتحرك حرف بحرف مع نقط دم طبيعية عند الوقوف على الحرف */
 function AnarchyHeroTitle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [cursorTilt, setCursorTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
+  const [droplets, setDroplets] = useState<
+    { id: number; letterIdx: number; offsetX: number; size: number; duration: number }[]
+  >([]);
+  const [landingSparks, setLandingSparks] = useState<
+    { id: number; letterIdx: number; offsetX: number }[]
+  >([]);
+
+  const nextIdRef = useRef(1);
+  const lastHoverDropRef = useRef<number[]>([0, 0, 0, 0, 0, 0, 0]);
+
   const mainWord = "ANARCHY".split("");
   const subWord = "FAMILY".split("");
+
+  const spawnDroplet = (letterIdx: number) => {
+    // نقاط أطراف الحروف السفلية بالبكسل لتنزل القطرة من طرف الحرف بدقة
+    const tipOffsets: Record<number, number[]> = {
+      0: [-15, 15], // A
+      1: [-14, 14], // N
+      2: [-15, 15], // A
+      3: [-13, 14], // R
+      4: [-2, 6],   // C
+      5: [-14, 14], // H
+      6: [0],       // Y
+    };
+    const choices = tipOffsets[letterIdx] || [0];
+    const offsetX = choices[Math.floor(Math.random() * choices.length)];
+    const id = nextIdRef.current++;
+    const size = 0.85 + Math.random() * 0.35;
+    const duration = 1250 + Math.floor(Math.random() * 350);
+
+    setDroplets((prev) => [...prev.slice(-10), { id, letterIdx, offsetX, size, duration }]);
+
+    // ومضة ارتطام خفيفة جداً لحظة وصول القطرة لخط FAMILY
+    setTimeout(() => {
+      const sparkId = nextIdRef.current++;
+      setLandingSparks((prev) => [...prev.slice(-8), { id: sparkId, letterIdx, offsetX }]);
+      setTimeout(() => {
+        setLandingSparks((prev) => prev.filter((s) => s.id !== sparkId));
+      }, 420);
+    }, Math.round(duration * 0.86));
+
+    setTimeout(() => {
+      setDroplets((prev) => prev.filter((d) => d.id !== id));
+    }, duration + 60);
+  };
+
+  // تنقيط عشوائي خفيف ومستمر من كل الحروف
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+
+    const scheduleNext = () => {
+      const delay = 450 + Math.random() * 650;
+      timer = setTimeout(() => {
+        if (!active) return;
+        const randomLetter = Math.floor(Math.random() * 7);
+        spawnDroplet(randomLetter);
+        scheduleNext();
+      }, delay);
+    };
+
+    scheduleNext();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  const handleLetterEnter = (index: number) => {
+    setHoveredIndex(index);
+    const now = Date.now();
+    if (now - (lastHoverDropRef.current[index] || 0) > 700) {
+      lastHoverDropRef.current[index] = now;
+      spawnDroplet(index);
+    }
+  };
+
+  const handleLetterMove = (e: React.MouseEvent<HTMLSpanElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setCursorTilt({ rx: -py * 16, ry: px * 20 });
+  };
 
   return (
     <div
       dir="ltr"
-      className="relative flex flex-col items-center justify-center select-none py-5 group mb-5"
+      className="relative flex flex-col items-center justify-center select-none py-6 group mb-5 overflow-visible"
     >
-      {/* هالة خلفية دافئة وهادئة */}
+      <style>{`
+        @keyframes ancCrispDroplet {
+          0% {
+            opacity: 0;
+            transform: translate(-50%, 0px) scale(0.35, 0.45);
+          }
+          18% {
+            opacity: 0.96;
+            transform: translate(-50%, 5px) scale(0.92, 1.15);
+          }
+          82% {
+            opacity: 0.95;
+            transform: translate(-50%, 54px) scale(0.88, 1.22);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, 64px) scale(1.35, 0.35);
+          }
+        }
+        @keyframes ancSparkPop {
+          0% {
+            opacity: 0.95;
+            transform: translate(-50%, 0px) scale(0.4);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, -6px) scale(1.6);
+          }
+        }
+      `}</style>
+
+      {/* هالة خلفية دافئة تتفاعل بوضوح مع مرور الماوس */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
+          className={`h-32 w-96 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
-              ? "bg-red-600/28 scale-110"
-              : "bg-[#f3dfc1]/[0.11] group-hover:bg-red-700/18"
+              ? "bg-red-600/35 scale-115"
+              : "bg-[#f3dfc1]/[0.12] group-hover:bg-red-700/20"
           }`}
         />
       </div>
 
-      {/* حروف ANARCHY الكريمية مع حركة ارتفاع وتوهج راقية عند مرور الماوس */}
+      {/* حروف ANARCHY مع أنيميشن الموجة البارز + نقط الدم الخفيفة */}
       <h1
-        onMouseLeave={() => setHoveredIndex(null)}
-        className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-3 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
+        onMouseLeave={() => {
+          setHoveredIndex(null);
+          setCursorTilt({ rx: 0, ry: 0 });
+        }}
+        className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-3.5 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
           const dist = hoveredIndex !== null ? Math.abs(index - hoveredIndex) : 99;
-          const isNeighbor = dist === 1;
+          const isNeighbor1 = dist === 1;
+          const isNeighbor2 = dist === 2;
 
-          const translateY = isHovered ? -10 : isNeighbor ? -4 : 0;
-          const scale = isHovered ? 1.12 : isNeighbor ? 1.04 : 1;
+          const translateY = isHovered ? -18 : isNeighbor1 ? -8 : isNeighbor2 ? -3 : 0;
+          const scale = isHovered ? 1.18 : isNeighbor1 ? 1.08 : isNeighbor2 ? 1.03 : 1;
+          const rotateZ = isHovered
+            ? index % 2 === 0
+              ? -3
+              : 3
+            : isNeighbor1 && hoveredIndex !== null
+            ? index < hoveredIndex
+              ? -1.8
+              : 1.8
+            : 0;
+
+          const letterDrops = droplets.filter((d) => d.letterIdx === index);
+          const letterSparks = landingSparks.filter((s) => s.letterIdx === index);
 
           return (
             <span
               key={index}
-              onMouseEnter={() => setHoveredIndex(index)}
-              style={{
-                transform: `translateY(${translateY}px) scale(${scale})`,
-                filter: isHovered
-                  ? "drop-shadow(0 10px 22px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(239, 68, 68, 0.75))"
-                  : undefined,
-              }}
-              className="anarchy-cream-letter relative inline-block cursor-pointer transition-all duration-200 ease-out will-change-transform"
+              onMouseEnter={() => handleLetterEnter(index)}
+              onMouseMove={handleLetterMove}
+              className="relative inline-flex flex-col items-center cursor-pointer"
             >
-              {char}
+              {/* الحرف نفسه بحركة الموجة والتوهج */}
+              <span
+                style={{
+                  backgroundImage: isHovered
+                    ? "linear-gradient(180deg, #ffffff 0%, #fff4de 46%, #ff5c5c 86%, #dc2626 100%)"
+                    : isNeighbor1
+                    ? "linear-gradient(180deg, #fff8eb 0%, #f3dfc1 50%, #ff8585 100%)"
+                    : undefined,
+                  transform: isHovered
+                    ? `perspective(600px) rotateX(${cursorTilt.rx}deg) rotateY(${cursorTilt.ry}deg) translateY(${translateY}px) scale(${scale}) rotateZ(${rotateZ}deg)`
+                    : `translateY(${translateY}px) scale(${scale}) rotateZ(${rotateZ}deg)`,
+                  filter: isHovered
+                    ? "drop-shadow(0 14px 24px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 22px rgba(239, 68, 68, 0.9))"
+                    : isNeighbor1
+                    ? "drop-shadow(0 8px 20px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 12px rgba(239, 68, 68, 0.45))"
+                    : undefined,
+                }}
+                className="anarchy-cream-letter relative inline-block transition-all duration-200 ease-out will-change-transform"
+              >
+                {char}
+              </span>
+
+              {/* شريط ضوئي أنيق يظهر أسفل الحرف النشط */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -bottom-1.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_rgba(239,68,68,0.95)] transition-all duration-200 ${
+                  isHovered ? "w-full opacity-100 scale-x-100" : "w-1/2 opacity-0 scale-x-50"
+                }`}
+              />
+
+              {/* نقط الدم الخفيفة والواضحة المتساقطة من طرف الحرف */}
+              {letterDrops.map((drop) => (
+                <svg
+                  key={drop.id}
+                  viewBox="0 0 12 18"
+                  style={{
+                    left: `calc(50% + ${drop.offsetX}px)`,
+                    width: `${Math.round(7 * drop.size)}px`,
+                    height: `${Math.round(11 * drop.size)}px`,
+                    animation: `ancCrispDroplet ${drop.duration}ms cubic-bezier(0.32, 0, 0.67, 0.45) forwards`,
+                  }}
+                  className="pointer-events-none absolute bottom-1 z-20 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+                >
+                  <defs>
+                    <linearGradient id={`dropG-${drop.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#991b1b" />
+                      <stop offset="55%" stopColor="#ef233c" />
+                      <stop offset="100%" stopColor="#ff4d5a" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M6 0.5 C6 0.5, 11 7.2, 11 11.5 C11 14.5, 8.8 17 6 17 C3.2 17, 1 14.5, 1 11.5 C1 7.2, 6 0.5, 6 0.5 Z"
+                    fill={`url(#dropG-${drop.id})`}
+                  />
+                  {/* لمعة ضوئية بيضاء صغيرة تجعل القطرة واضحة ولامعة */}
+                  <ellipse cx="4.1" cy="11.2" rx="1.1" ry="2.1" fill="rgba(255,240,240,0.82)" />
+                </svg>
+              ))}
+
+              {/* ومضة ارتطام خفيفة عند خط FAMILY */}
+              {letterSparks.map((sp) => (
+                <span
+                  key={sp.id}
+                  style={{
+                    left: `calc(50% + ${sp.offsetX}px)`,
+                    animation: "ancSparkPop 400ms ease-out forwards",
+                  }}
+                  className="pointer-events-none absolute -bottom-[54px] z-20 w-3 h-1.5 rounded-full bg-red-500/90 shadow-[0_0_8px_rgba(255,60,60,0.95)]"
+                />
+              ))}
             </span>
           );
         })}

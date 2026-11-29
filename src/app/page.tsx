@@ -1787,6 +1787,17 @@ const BLACK_MARKET_ITEMS = [
       instant: false,
     },
     {
+      id: "weekly_task_exemption",
+      category: "passes" as const,
+      code: "PAS-03",
+      title: "إعفاء من تاسك الأسبوع",
+      subtitle: "تصريح إعفاء رسمي معتمد من القيادة لتخطي تاسك الأسبوع الحالي بدون خصم نقاط أو تسجيل Warn",
+      cost: 25,
+      badge: "TASK EXEMPTION • 25 PTS",
+      accent: "amber" as const,
+      instant: false,
+    },
+    {
       id: "gang_vest",
       category: "weapons" as const,
       code: "ARM-03",

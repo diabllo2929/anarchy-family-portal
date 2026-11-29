@@ -247,11 +247,11 @@ function AnarchyHeroTitle() {
   const subWord = "FAMILY".split("");
 
   const dropletsConfig = [
-    { left: "16%", width: 3.5, height: 10, delay: 0.04, duration: 1.35 },
-    { left: "34%", width: 5, height: 14, delay: 0.22, duration: 1.55 },
-    { left: "54%", width: 3, height: 9, delay: 0.12, duration: 1.25 },
-    { left: "72%", width: 4.5, height: 13, delay: 0.34, duration: 1.5 },
-    { left: "86%", width: 3.2, height: 10, delay: 0.18, duration: 1.35 },
+    { left: "14%", width: 4, height: 11, delay: 0.02, duration: 1.25 },
+    { left: "32%", width: 5.5, height: 16, delay: 0.18, duration: 1.45 },
+    { left: "52%", width: 3.5, height: 10, delay: 0.08, duration: 1.15 },
+    { left: "70%", width: 5, height: 15, delay: 0.28, duration: 1.4 },
+    { left: "86%", width: 3.8, height: 11, delay: 0.14, duration: 1.25 },
   ];
 
   return (
@@ -263,62 +263,43 @@ function AnarchyHeroTitle() {
         <div
           className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
-              ? "bg-red-600/25"
+              ? "bg-red-600/30"
               : "bg-white/[0.08] group-hover:bg-white/[0.14]"
           }`}
         />
       </div>
 
-      <motion.h1
+      <h1
         onMouseLeave={() => setHoveredIndex(null)}
         className="relative z-10 flex items-center justify-center gap-1 sm:gap-2.5 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
           return (
-            <motion.span
+            <span
               key={index}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseLeave={() => setHoveredIndex(null)}
-              initial={{ opacity: 0, y: 24, scale: 0.9 }}
-              animate={
-                isHovered
-                  ? {
-                      y: -10,
-                      scale: 1.15,
-                      rotate: index % 2 === 0 ? -2 : 2,
-                      textShadow:
-                        "0 0 24px rgba(220, 38, 38, 0.9), 0 0 10px rgba(255, 255, 255, 0.75)",
-                      transition: { type: "spring", stiffness: 420, damping: 15 },
-                    }
-                  : {
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      rotate: 0,
-                      textShadow: "0 6px 24px rgba(255, 255, 255, 0.22)",
-                      transition: { type: "spring", stiffness: 320, damping: 22 },
-                    }
-              }
-              className={`relative inline-block cursor-pointer transition-colors duration-200 ${
-                isHovered
-                  ? "text-[#ff3b3b]"
-                  : "bg-clip-text text-transparent bg-gradient-to-b from-white via-zinc-100 to-zinc-500"
+              style={{
+                transform: isHovered
+                  ? `translateY(-10px) scale(1.15) rotate(${index % 2 === 0 ? -2 : 2}deg)`
+                  : "translateY(0px) scale(1) rotate(0deg)",
+                textShadow: isHovered
+                  ? "0 0 26px rgba(239, 68, 68, 0.95), 0 0 12px rgba(255, 255, 255, 0.7)"
+                  : "0 6px 24px rgba(255, 255, 255, 0.22)",
+              }}
+              className={`relative inline-block cursor-pointer transition-all duration-200 ease-out ${
+                isHovered ? "text-[#ff3333]" : "text-[#f7f3eb]"
               }`}
             >
               {char}
 
               {isHovered && (
-                <div
+                <span
                   aria-hidden="true"
                   className="pointer-events-none absolute left-0 right-0 -bottom-1 h-16 overflow-visible"
                 >
-                  <motion.span
-                    initial={{ scaleX: 0, opacity: 0 }}
-                    animate={{ scaleX: 1, opacity: 0.92 }}
-                    transition={{ duration: 0.18 }}
-                    className="absolute top-0 left-[12%] right-[12%] h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-red-600 to-transparent"
-                  />
+                  <span className="absolute top-0 left-[10%] right-[10%] h-[3px] rounded-full bg-gradient-to-r from-transparent via-red-600 to-transparent shadow-[0_0_8px_rgba(220,38,38,0.9)]" />
 
                   {dropletsConfig.map((drop, dIdx) => (
                     <motion.span
@@ -330,49 +311,44 @@ function AnarchyHeroTitle() {
                         borderRadius: "45% 45% 65% 65%",
                       }}
                       initial={{
-                        y: -2,
+                        y: -1,
                         opacity: 0,
                         scaleY: 0.4,
-                        scaleX: 0.8,
+                        scaleX: 0.85,
                       }}
                       animate={{
-                        y: [-2, 6, 46],
-                        opacity: [0, 0.98, 0.92, 0],
-                        scaleY: [0.4, 1.38, 0.85],
-                        scaleX: [0.85, 0.72, 1.05],
+                        y: [-1, 7, 48],
+                        opacity: [0, 1, 0.95, 0],
+                        scaleY: [0.4, 1.45, 0.85],
+                        scaleX: [0.85, 0.7, 1.1],
                       }}
                       transition={{
                         duration: drop.duration,
                         repeat: Infinity,
-                        repeatDelay: 0.18 + dIdx * 0.08,
+                        repeatDelay: 0.15 + dIdx * 0.07,
                         delay: drop.delay,
                         ease: [0.35, 0.05, 0.85, 0.95],
                       }}
-                      className="absolute top-0 bg-gradient-to-b from-[#991b1b] via-[#dc2626] to-[#7f1d1d] shadow-[0_2px_8px_rgba(185,28,28,0.85)]"
+                      className="absolute top-0 bg-gradient-to-b from-[#991b1b] via-[#ef4444] to-[#7f1d1d] shadow-[0_3px_10px_rgba(220,38,38,0.9)]"
                     />
                   ))}
-                </div>
+                </span>
               )}
-            </motion.span>
+            </span>
           );
         })}
-      </motion.h1>
+      </h1>
 
       <div className="relative z-10 mt-3 flex items-center gap-4">
         <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-white/70 to-transparent" />
         <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-zinc-300">
           {subWord.map((char, idx) => (
-            <motion.span
+            <span
               key={idx}
-              whileHover={{
-                color: "#ffffff",
-                scale: 1.25,
-                textShadow: "0 0 12px rgba(255,255,255,0.9)",
-              }}
-              className="inline-block cursor-default tracking-[0.25em] transition-colors"
+              className="inline-block cursor-default tracking-[0.25em] hover:text-white hover:scale-125 transition-all duration-150"
             >
               {char}
-            </motion.span>
+            </span>
           ))}
         </div>
         <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-white/70 to-transparent" />
@@ -1141,7 +1117,8 @@ const TAB_ORDER: TabType[] = [
       ]);
 
       const allMembers = membersData || [];
-      await applyLiveDiscordMembers(allMembers);
+      setMembers(allMembers);
+
       const me =
         allMembers.find(
           (m: any) =>
@@ -1150,126 +1127,8 @@ const TAB_ORDER: TabType[] = [
         ) || null;
       setCurrentMember(me);
 
-      const discordIdentity = Array.isArray(user.identities)
-        ? user.identities.find((idn: any) => idn.provider === "discord")
-        : null;
-      const dId =
-        me?.discord_id ||
-        discordIdentity?.id ||
-        discordIdentity?.identity_data?.provider_id ||
-        discordIdentity?.identity_data?.sub ||
-        user.user_metadata?.provider_id ||
-        user.user_metadata?.sub ||
-        "";
-      let resolvedIsDev = false;
-      let resolvedIsGang = false;
-      const dName =
-        me?.discord_username ||
-        user.user_metadata?.user_name ||
-        user.user_metadata?.name ||
-        user.user_metadata?.full_name ||
-        "";
-
-      if (dId || dName) {
-        try {
-          const oauthAvatar =
-            user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
-          const oauthName =
-            user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            user.user_metadata?.user_name ||
-            null;
-
-          const permRes = await fetch("/api/check-discord-perms", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              userId: user.id,
-              email: user.email || "",
-              discordId: String(dId),
-              username: String(dName),
-              oauthAvatar,
-              oauthName,
-            }),
-          });
-          if (permRes.ok) {
-            const perms = await permRes.json();
-            resolvedIsDev = Boolean(perms.isDev); resolvedIsGang = Boolean(perms.isGang); setLiveDiscordPerms({
-              isDev: Boolean(perms.isDev),
-              isGang: Boolean(perms.isGang),
-            });
-            let resolvedSelf: Member | null = perms.member || me;
-            if (!resolvedSelf && (perms.isDev || perms.isGang || dId || user.email)) {
-              const autoRoleLabel = perms.isDev ? "Dev" : perms.isGang ? "Gang" : "زائر";
-              const tempSelf: any = {
-                id: `discord-${perms.resolvedDiscordId || dId || user.id}`,
-                email: `${perms.resolvedDiscordId || dId || Date.now()}@anarchy.discord`,
-                ic_name: perms.displayName || oauthName || dName || "زائر",
-                discord_username: perms.discordUsername || dName || "",
-                discord_id: perms.resolvedDiscordId || (dId ? String(dId) : null),
-                avatar_url: perms.discordAvatar || oauthAvatar || null,
-                rank_name: autoRoleLabel,
-                rank_order: perms.isDev ? 3 : perms.isGang ? 6 : 99,
-                roles_list: [autoRoleLabel],
-                role: perms.isDev ? "super_admin" : "member",
-                points: 0,
-                tasks_completed_count: 0,
-              };
-              resolvedSelf = (await ensureMemberInDb(tempSelf)) || tempSelf;
-            }
-            if (resolvedSelf) {
-              setCurrentMember(resolvedSelf);
-              setMembers((prev: Member[]) => {
-                const exists = prev.some(
-                  (item: Member) =>
-                    item.id === resolvedSelf!.id ||
-                    (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
-                );
-                if (exists) {
-                  return prev.map((item) =>
-                    item.id === resolvedSelf!.id ||
-                    (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
-                      ? resolvedSelf!
-                      : item
-                  );
-                }
-                return [...prev, resolvedSelf!];
-              });
-            }
-            setActiveTab((prev) => {
-              if (["admin", "vault", "weapons"].includes(prev) && !perms.isDev) return "home";
-              if (["tasks", "shop", "tickets"].includes(prev) && !perms.isDev && !perms.isGang) return "home";
-              return prev;
-            });
-          }
-        } catch {}
-      } else {
-        setLiveDiscordPerms({ isDev: false, isGang: false });
-      }
-      // auto-kick-unauthorized-tab
-      const freshRoles = me
-        ? Array.isArray((me as any).roles_list) && (me as any).roles_list.length > 0
-          ? (me as any).roles_list
-          : me.rank_name
-          ? [me.rank_name]
-          : ["زائر"]
-        : ["زائر"];
-      const stillAdmin =
-        resolvedIsDev || liveDiscordPerms.isDev ||
-        freshRoles.some((r: string) =>
-          ["Boss", "Co-Boss", "Dev", "Leader", "Manager"].includes(r)
-        );
-      const stillFamily =
-        stillAdmin ||
-        resolvedIsGang || liveDiscordPerms.isGang || currentMemberRoles.some((r: string) => ["Boss", "Co-Boss", "Dev", "Leader", "Manager", "Gang", "Streamer"].includes(r)) ||
-        freshRoles.some((r: string) => ["Gang", "Streamer"].includes(r));
-      setActiveTab((prev) => {
-        if (["admin", "vault", "weapons"].includes(prev) && !stillAdmin) return "home";
-        if (["tasks", "shop", "tickets"].includes(prev) && !stillFamily) return "home";
-        return prev;
-      });
-      if (me?.discord_username && !appDiscord) {
-        setAppDiscord(me.discord_username);
+      if (me?.discord_username) {
+        setAppDiscord((prev) => prev || me.discord_username || "");
       }
 
       setWarns(warnsData || []);
@@ -1280,9 +1139,9 @@ const TAB_ORDER: TabType[] = [
         sMap[s.key] = s;
       });
       setSettingsMap(sMap);
-      setAboutTitle(sMap["about"]?.title || "من نحن — عيلة ANARCHY");
+      setAboutTitle(sMap["about"]?.title || "من نحن — عائلة ANARCHY");
       setAboutContent(sMap["about"]?.content || "");
-      setRulesTitle(sMap["rules"]?.title || "قوانين عيلة ANARCHY");
+      setRulesTitle(sMap["rules"]?.title || "قوانين عائلة ANARCHY");
       setRulesContent(sMap["rules"]?.content || "");
       if (sMap["site_bg"]?.content) {
         setSiteBgUrl(sMap["site_bg"].content);
@@ -1310,12 +1169,117 @@ const TAB_ORDER: TabType[] = [
       setWeaponLogs(logsData || []);
       setPhotos(photosData || []);
       setApplications(appsData || []);
+
+      // إظهار البوابة فوراً بعد تحميل بيانات Supabase بدون انتظار بطء API الديسكورد
+      setLoading(false);
+
+      // تشغيل مزامنة أعضاء وصلاحيات الديسكورد في الخلفية بسلاسة
+      void (async () => {
+        try {
+          await applyLiveDiscordMembers(allMembers);
+        } catch {}
+
+        const discordIdentity = Array.isArray(user.identities)
+          ? user.identities.find((idn: any) => idn.provider === "discord")
+          : null;
+        const dId =
+          me?.discord_id ||
+          discordIdentity?.id ||
+          discordIdentity?.identity_data?.provider_id ||
+          discordIdentity?.identity_data?.sub ||
+          user.user_metadata?.provider_id ||
+          user.user_metadata?.sub ||
+          "";
+        const dName =
+          me?.discord_username ||
+          user.user_metadata?.user_name ||
+          user.user_metadata?.name ||
+          user.user_metadata?.full_name ||
+          "";
+
+        if (dId || dName) {
+          try {
+            const oauthAvatar =
+              user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
+            const oauthName =
+              user.user_metadata?.full_name ||
+              user.user_metadata?.name ||
+              user.user_metadata?.user_name ||
+              null;
+
+            const permRes = await fetch("/api/check-discord-perms", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: user.id,
+                email: user.email || "",
+                discordId: String(dId),
+                username: String(dName),
+                oauthAvatar,
+                oauthName,
+              }),
+            });
+            if (permRes.ok) {
+              const perms = await permRes.json();
+              setLiveDiscordPerms({
+                isDev: Boolean(perms.isDev),
+                isGang: Boolean(perms.isGang),
+              });
+              let resolvedSelf: Member | null = perms.member || me;
+              if (!resolvedSelf && (perms.isDev || perms.isGang || dId || user.email)) {
+                const autoRoleLabel = perms.isDev ? "Dev" : perms.isGang ? "Gang" : "زائر";
+                const tempSelf: any = {
+                  id: `discord-${perms.resolvedDiscordId || dId || user.id}`,
+                  email: `${perms.resolvedDiscordId || dId || Date.now()}@anarchy.discord`,
+                  ic_name: perms.displayName || oauthName || dName || "زائر",
+                  discord_username: perms.discordUsername || dName || "",
+                  discord_id: perms.resolvedDiscordId || (dId ? String(dId) : null),
+                  avatar_url: perms.discordAvatar || oauthAvatar || null,
+                  rank_name: autoRoleLabel,
+                  rank_order: perms.isDev ? 3 : perms.isGang ? 6 : 99,
+                  roles_list: [autoRoleLabel],
+                  role: perms.isDev ? "super_admin" : "member",
+                  points: 0,
+                  tasks_completed_count: 0,
+                };
+                resolvedSelf = (await ensureMemberInDb(tempSelf)) || tempSelf;
+              }
+              if (resolvedSelf) {
+                setCurrentMember(resolvedSelf);
+                setMembers((prev: Member[]) => {
+                  const exists = prev.some(
+                    (item: Member) =>
+                      item.id === resolvedSelf!.id ||
+                      (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
+                  );
+                  if (exists) {
+                    return prev.map((item) =>
+                      item.id === resolvedSelf!.id ||
+                      (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
+                        ? resolvedSelf!
+                        : item
+                    );
+                  }
+                  return [...prev, resolvedSelf!];
+                });
+              }
+              setActiveTab((prev) => {
+                if (["admin", "vault", "weapons"].includes(prev) && !perms.isDev) return "home";
+                if (["tasks", "shop", "tickets"].includes(prev) && !perms.isDev && !perms.isGang) return "home";
+                return prev;
+              });
+            }
+          } catch {}
+        } else {
+          setLiveDiscordPerms({ isDev: false, isGang: false });
+        }
+      })();
     } catch (err) {
       console.error("Fetch error:", err);
     } finally {
       setLoading(false);
     }
-  }, [supabase, router, appDiscord]);
+  }, [supabase, router]);
 
   const initialLoadDoneRef = useRef(false);
   useEffect(() => {
@@ -3358,8 +3322,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
-      <header className="sticky top-3 z-40 max-w-[1460px] mx-auto px-3 sm:px-6 overflow-visible">
-        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.12),inset_0_1px_0_rgba(255,255,255,0.16)] px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2 overflow-visible">
+      <header className="sticky top-3 z-40 max-w-[1560px] mx-auto px-2.5 sm:px-4 overflow-visible">
+        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.12),inset_0_1px_0_rgba(255,255,255,0.16)] px-3 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
           <button
@@ -3386,7 +3350,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             </div>
           </button>
 
-          <nav className="hidden lg:flex items-center gap-0.5 bg-black/70 border border-white/12 rounded-full p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] no-scrollbar overflow-visible">
+          <nav className="hidden lg:flex flex-1 min-w-0 justify-center items-center gap-0.5 bg-black/70 border border-white/12 rounded-full p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-x-auto no-scrollbar">
             {visibleNavItems
               .filter((item) => item.id !== "about" && item.id !== "rules")
               .map((item) => {
@@ -3410,7 +3374,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           : `${item.label} (مقفول — للإدارة فقط)`
                         : item.label
                     }
-                    className={`relative px-2.5 py-2 rounded-full text-[11px] font-black flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    className={`relative px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                       item.isLocked
                         ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
                         : active
@@ -3446,7 +3410,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen((prev) => !prev)}
-                className={`relative px-2.5 py-2 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition-all ${
+                className={`relative px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition-all ${
                   activeTab === "about" || activeTab === "rules"
                     ? "bg-gradient-to-b from-[#fffdf9] to-[#dfd0b8] text-[#120809] shadow-[0_4px_20px_rgba(245,239,230,0.4)]"
                     : "text-[#f5efe6]/80 hover:text-white hover:bg-white/[0.07]"
@@ -3540,7 +3504,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     }
                   }}
                   placeholder="بحث في الأقسام..."
-                  className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-24 sm:w-32 focus:w-36 sm:focus:w-44 transition-all"
+                  className="bg-transparent text-[11px] font-bold text-white placeholder:text-zinc-400 outline-none w-16 xl:w-24 focus:w-36 transition-all"
                 />
                 {navSectionSearch && (
                   <button

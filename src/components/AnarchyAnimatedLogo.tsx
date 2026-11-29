@@ -19,53 +19,53 @@ export default function AnarchyAnimatedLogo({ size = "md" }: LogoProps) {
 
   return (
     <div
-      className={`${dimensions} bg-gradient-to-b from-[#160a0c] to-[#050304] border border-red-500/45 shadow-[0_0_38px_rgba(220,38,38,0.45)] flex items-center justify-center relative overflow-hidden shrink-0 transition-transform duration-300 hover:scale-105`}
+      className={`${dimensions} bg-gradient-to-b from-[#17090b] to-[#050203] border border-red-500/45 shadow-[0_0_40px_rgba(220,38,38,0.45)] flex items-center justify-center relative overflow-hidden shrink-0 transition-transform duration-300 hover:scale-105`}
     >
       <style>{`
-        @keyframes anarchyStrokeLeft {
-          0%, 4% { stroke-dashoffset: 110; opacity: 0; }
-          6% { opacity: 1; }
-          24%, 84% { stroke-dashoffset: 0; opacity: 1; }
+        @keyframes anarchyDrawLeft {
+          0%, 5% { stroke-dashoffset: 100; opacity: 0; }
+          7% { opacity: 1; }
+          25%, 85% { stroke-dashoffset: 0; opacity: 1; }
           96%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
-        @keyframes anarchyStrokeRight {
-          0%, 16% { stroke-dashoffset: 110; opacity: 0; }
-          18% { opacity: 1; }
-          36%, 84% { stroke-dashoffset: 0; opacity: 1; }
+        @keyframes anarchyDrawRight {
+          0%, 17% { stroke-dashoffset: 100; opacity: 0; }
+          19% { opacity: 1; }
+          37%, 85% { stroke-dashoffset: 0; opacity: 1; }
           96%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
-        @keyframes anarchyStrokeCircle {
-          0%, 30% { stroke-dashoffset: 260; opacity: 0; }
-          32% { opacity: 0.95; }
-          56%, 84% { stroke-dashoffset: 0; opacity: 0.95; }
+        @keyframes anarchyDrawCircle {
+          0%, 31% { stroke-dashoffset: 100; opacity: 0; }
+          33% { opacity: 0.96; }
+          57%, 85% { stroke-dashoffset: 0; opacity: 0.96; }
           96%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
-        @keyframes anarchyStrokeSlash {
-          0%, 52% { stroke-dashoffset: 115; opacity: 0; }
-          54% { opacity: 1; }
-          68%, 84% { stroke-dashoffset: 0; opacity: 1; }
+        @keyframes anarchyDrawSlash {
+          0%, 53% { stroke-dashoffset: 100; opacity: 0; }
+          55% { opacity: 1; }
+          69%, 85% { stroke-dashoffset: 0; opacity: 1; }
           96%, 100% { stroke-dashoffset: 0; opacity: 0; }
         }
-        @keyframes anarchyApexDot {
+        @keyframes anarchyApexPulse {
           0%, 3% { transform: scale(0); opacity: 0; }
-          10% { transform: scale(1.35); opacity: 1; }
-          18%, 84% { transform: scale(1); opacity: 1; }
+          11% { transform: scale(1.45); opacity: 1; }
+          19%, 85% { transform: scale(1); opacity: 1; }
           96%, 100% { transform: scale(0); opacity: 0; }
         }
       `}</style>
 
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.24),transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.26),transparent_70%)] pointer-events-none" />
 
       <svg
         viewBox="0 0 120 120"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full overflow-visible drop-shadow-[0_0_8px_rgba(239,68,68,0.85)]"
+        className="w-full h-full overflow-visible drop-shadow-[0_0_9px_rgba(239,68,68,0.85)]"
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ff7b7b" />
-            <stop offset="50%" stopColor="#ef4444" />
+            <stop offset="0%" stopColor="#ff8585" />
+            <stop offset="48%" stopColor="#ef4444" />
             <stop offset="100%" stopColor="#991b1b" />
           </linearGradient>
         </defs>
@@ -73,55 +73,59 @@ export default function AnarchyAnimatedLogo({ size = "md" }: LogoProps) {
         <circle
           cx="60"
           cy="14"
-          r="3.3"
-          fill="#ff5c5c"
+          r="3.4"
+          fill="#ff6b6b"
           style={{
             transformOrigin: "60px 14px",
-            animation: "anarchyApexDot 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+            animation: "anarchyApexPulse 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
           }}
         />
 
         <path
           d="M 60 14 L 28 104"
+          pathLength={100}
           stroke={`url(#${gradId})`}
           strokeWidth="6.5"
           strokeLinecap="round"
-          strokeDasharray="110"
+          strokeDasharray="100 200"
           style={{
-            animation: "anarchyStrokeLeft 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+            animation: "anarchyDrawLeft 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
           }}
         />
 
         <path
           d="M 60 14 L 92 104"
+          pathLength={100}
           stroke={`url(#${gradId})`}
           strokeWidth="6.5"
           strokeLinecap="round"
-          strokeDasharray="110"
+          strokeDasharray="100 200"
           style={{
-            animation: "anarchyStrokeRight 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+            animation: "anarchyDrawRight 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
           }}
         />
 
         <path
           d="M 60 22 C 84 22, 100 40, 100 62 C 100 85, 82 101, 60 101 C 37 101, 20 84, 20 62 C 20 43, 33 27, 51 23"
+          pathLength={100}
           stroke={`url(#${gradId})`}
           strokeWidth="5.2"
           strokeLinecap="round"
-          strokeDasharray="260"
+          strokeDasharray="100 200"
           style={{
-            animation: "anarchyStrokeCircle 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+            animation: "anarchyDrawCircle 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
           }}
         />
 
         <path
           d="M 12 72 L 109 55"
-          stroke="#ff2a2a"
+          pathLength={100}
+          stroke="#ff2e2e"
           strokeWidth="6.2"
           strokeLinecap="round"
-          strokeDasharray="115"
+          strokeDasharray="100 200"
           style={{
-            animation: "anarchyStrokeSlash 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+            animation: "anarchyDrawSlash 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite",
           }}
         />
       </svg>

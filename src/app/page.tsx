@@ -67,6 +67,7 @@ import {
   Send,
 } from "lucide-react";
 import AnarchyAnimatedLogo from "../components/AnarchyAnimatedLogo";
+import AnimatedStatCounter from "../components/AnimatedStatCounter";
 import SyndicateIdCardModal from "../components/SyndicateIdCardModal";
 
 /* =========================================================================

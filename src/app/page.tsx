@@ -3850,12 +3850,12 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
-      <header className="sticky top-2.5 z-40 max-w-[1540px] mx-auto px-3 sm:px-6 space-y-2 overflow-visible">
+      <header className="sticky top-2.5 z-40 max-w-[1640px] mx-auto px-3 sm:px-6 space-y-2.5 overflow-visible">
         {/* المستوى العلوي: البراند + البحث السريع + لوحة القيادة وهوية العضو */}
         <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-5 py-2 flex items-center justify-between gap-3 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
-          {/* يمين: اللوجو المتحرك واسم العيلة */}
+          {/* يمين: اللوجو الدموي واسم العيلة */}
           <button
             onClick={() => {
               setActiveTab("home");
@@ -4051,11 +4051,116 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
           </div>
         </div>
 
-        {/* المستوى السفلي: جميع الـ 13 قسم موزعة بالتساوي بمسافات مريحة وواضحة */}
-        <nav className="hidden lg:flex items-center justify-between gap-1 rounded-full bg-[#0b0305]/92 backdrop-blur-2xl border border-[#f5efe6]/15 shadow-[0_14px_35px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] px-2.5 py-1.5">
+        {/* المستوى السفلي: شريط الأقسام المكبّر والمُلوّن بألوان فخمة متناسقة */}
+        <nav className="hidden lg:flex items-center justify-between gap-1.5 rounded-[24px] bg-gradient-to-b from-[#130508]/95 to-[#080203]/98 backdrop-blur-2xl border border-[#f3dfc1]/18 shadow-[0_18px_42px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,247,232,0.1)] px-3 py-2">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id && !item.isLocked;
+
+            const palette: Record<
+              string,
+              {
+                chip: string;
+                hover: string;
+                activeBg: string;
+                activeText: string;
+              }
+            > = {
+              home: {
+                chip: "bg-red-500/20 text-red-400",
+                hover: "hover:bg-red-950/35 hover:border-red-500/35",
+                activeBg:
+                  "from-[#fff7e8] via-[#f3dfc1] to-[#dab888] border-white shadow-[0_6px_22px_rgba(243,223,193,0.42)]",
+                activeText: "text-[#140709]",
+              },
+              apply: {
+                chip: "bg-rose-500/20 text-rose-400",
+                hover: "hover:bg-rose-950/35 hover:border-rose-500/35",
+                activeBg:
+                  "from-rose-500 via-red-600 to-red-800 border-rose-300/60 shadow-[0_6px_22px_rgba(225,29,72,0.5)]",
+                activeText: "text-white",
+              },
+              roster: {
+                chip: "bg-amber-500/20 text-amber-300",
+                hover: "hover:bg-amber-950/30 hover:border-amber-500/35",
+                activeBg:
+                  "from-amber-300 via-amber-500 to-amber-700 border-amber-200/70 shadow-[0_6px_22px_rgba(245,158,11,0.45)]",
+                activeText: "text-[#140902]",
+              },
+              tasks: {
+                chip: "bg-emerald-500/20 text-emerald-400",
+                hover: "hover:bg-emerald-950/30 hover:border-emerald-500/35",
+                activeBg:
+                  "from-emerald-400 via-emerald-600 to-emerald-800 border-emerald-200/60 shadow-[0_6px_22px_rgba(16,185,129,0.45)]",
+                activeText: "text-white",
+              },
+              leaderboard: {
+                chip: "bg-yellow-400/20 text-yellow-300",
+                hover: "hover:bg-yellow-950/30 hover:border-yellow-400/35",
+                activeBg:
+                  "from-yellow-300 via-amber-400 to-orange-600 border-yellow-200/70 shadow-[0_6px_22px_rgba(250,204,21,0.45)]",
+                activeText: "text-[#160a02]",
+              },
+              shop: {
+                chip: "bg-violet-500/20 text-violet-300",
+                hover: "hover:bg-violet-950/35 hover:border-violet-500/35",
+                activeBg:
+                  "from-violet-500 via-purple-600 to-indigo-800 border-violet-300/60 shadow-[0_6px_22px_rgba(139,92,246,0.48)]",
+                activeText: "text-white",
+              },
+              vault: {
+                chip: "bg-orange-400/20 text-orange-300",
+                hover: "hover:bg-orange-950/30 hover:border-orange-400/35",
+                activeBg:
+                  "from-amber-200 via-yellow-500 to-amber-700 border-amber-100/70 shadow-[0_6px_22px_rgba(217,119,6,0.48)]",
+                activeText: "text-[#140802]",
+              },
+              weapons: {
+                chip: "bg-orange-500/20 text-orange-400",
+                hover: "hover:bg-orange-950/35 hover:border-orange-500/35",
+                activeBg:
+                  "from-orange-500 via-red-600 to-red-900 border-orange-300/60 shadow-[0_6px_22px_rgba(234,88,12,0.5)]",
+                activeText: "text-white",
+              },
+              tickets: {
+                chip: "bg-cyan-500/20 text-cyan-300",
+                hover: "hover:bg-cyan-950/35 hover:border-cyan-500/35",
+                activeBg:
+                  "from-cyan-400 via-sky-500 to-blue-700 border-cyan-200/60 shadow-[0_6px_22px_rgba(6,182,212,0.45)]",
+                activeText: "text-white",
+              },
+              rules: {
+                chip: "bg-sky-500/20 text-sky-300",
+                hover: "hover:bg-sky-950/35 hover:border-sky-500/35",
+                activeBg:
+                  "from-sky-400 via-blue-600 to-indigo-800 border-sky-200/60 shadow-[0_6px_22px_rgba(59,130,246,0.45)]",
+                activeText: "text-white",
+              },
+              gallery: {
+                chip: "bg-pink-500/20 text-pink-300",
+                hover: "hover:bg-pink-950/35 hover:border-pink-500/35",
+                activeBg:
+                  "from-pink-500 via-rose-600 to-rose-800 border-pink-200/60 shadow-[0_6px_22px_rgba(236,72,153,0.48)]",
+                activeText: "text-white",
+              },
+              streamers: {
+                chip: "bg-fuchsia-500/20 text-fuchsia-300",
+                hover: "hover:bg-fuchsia-950/35 hover:border-fuchsia-500/35",
+                activeBg:
+                  "from-fuchsia-500 via-purple-600 to-purple-900 border-fuchsia-200/60 shadow-[0_6px_22px_rgba(192,38,211,0.48)]",
+                activeText: "text-white",
+              },
+              about: {
+                chip: "bg-[#f3dfc1]/20 text-[#f3dfc1]",
+                hover: "hover:bg-[#f3dfc1]/10 hover:border-[#f3dfc1]/35",
+                activeBg:
+                  "from-[#f3dfc1] via-[#dab888] to-[#b88c54] border-[#fff7e8]/80 shadow-[0_6px_22px_rgba(218,184,136,0.45)]",
+                activeText: "text-[#140804]",
+              },
+            };
+
+            const tone = palette[item.id] || palette.home;
+
             return (
               <button
                 key={item.id}
@@ -4074,33 +4179,35 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       : `${item.label} (مقفول — للإدارة فقط)`
                     : item.label
                 }
-                className={`relative flex-1 justify-center px-2 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
+                className={`relative flex-1 justify-center px-2 py-2.5 rounded-2xl text-xs xl:text-[12.5px] font-black flex items-center gap-1.5 whitespace-nowrap border transition-all cursor-pointer ${
                   item.isLocked
-                    ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
+                    ? "border-transparent text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 hover:border-amber-500/30"
                     : active
-                    ? "text-[#120809]"
-                    : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
+                    ? `border-transparent ${tone.activeText}`
+                    : `border-transparent text-[#f5efe6]/90 hover:text-white ${tone.hover}`
                 }`}
               >
                 {active && (
                   <motion.div
                     layoutId="topNavPill"
                     transition={{ type: "spring", stiffness: 460, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-gradient-to-b from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] shadow-[0_4px_18px_rgba(245,239,230,0.42)] border border-white"
+                    className={`absolute inset-0 rounded-2xl bg-gradient-to-b border ${tone.activeBg}`}
                   />
                 )}
-                <Icon
-                  className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors ${
+                <span
+                  className={`relative z-10 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     item.isLocked
-                      ? "text-zinc-500"
+                      ? "bg-white/5 text-zinc-500"
                       : active
-                      ? "text-red-600"
-                      : "text-red-400"
+                      ? "bg-black/20 text-current"
+                      : tone.chip
                   }`}
-                />
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                </span>
                 <span className="relative z-10">{item.label}</span>
                 {item.isLocked && (
-                  <Lock className="relative z-10 w-2.5 h-2.5 text-amber-400/90 shrink-0" />
+                  <Lock className="relative z-10 w-3 h-3 text-amber-400/90 shrink-0" />
                 )}
               </button>
             );

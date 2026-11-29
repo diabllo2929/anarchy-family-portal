@@ -300,10 +300,10 @@ function AnarchyHeroTitle() {
                       transition: { type: "spring", stiffness: 320, damping: 22 },
                     }
               }
-              className={`relative inline-block cursor-pointer bg-clip-text text-transparent transition-colors duration-200 ${
+              className={`relative inline-block cursor-pointer transition-colors duration-200 ${
                 isHovered
-                  ? "bg-gradient-to-b from-white via-[#ffd6d6] to-red-500"
-                  : "bg-gradient-to-b from-white via-zinc-100 to-zinc-500"
+                  ? "text-[#ff3b3b]"
+                  : "bg-clip-text text-transparent bg-gradient-to-b from-white via-zinc-100 to-zinc-500"
               }`}
             >
               {char}

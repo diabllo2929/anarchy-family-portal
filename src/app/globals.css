@@ -9,7 +9,6 @@
   }
 }
 
-/* إخفاء أي scrollbar مزعج مع الحفاظ على التمرير */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -29,6 +28,16 @@
   backdrop-filter: blur(20px);
   border: 1px solid rgba(245, 239, 230, 0.14);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.anarchy-glass:hover {
+  border-color: rgba(239, 68, 68, 0.34);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.92),
+    0 0 28px rgba(220, 38, 38, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .boss-glass {
@@ -41,12 +50,26 @@
   backdrop-filter: blur(22px);
   border: 1px solid rgba(251, 191, 36, 0.35);
   box-shadow: 0 24px 65px rgba(0, 0, 0, 0.9), 0 0 30px rgba(245, 158, 11, 0.12);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.boss-glass:hover {
+  border-color: rgba(251, 191, 36, 0.6);
+  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.95), 0 0 36px rgba(245, 158, 11, 0.22);
 }
 
 .btn-cream-ivory {
   background: linear-gradient(180deg, #fffdf9 0%, #f5efe6 55%, #e3d5be 100%);
   color: #120809;
   box-shadow: 0 8px 24px rgba(245, 239, 230, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.btn-cream-ivory:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(245, 239, 230, 0.34), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 .btn-cream-crimson {
@@ -54,12 +77,19 @@
   color: #fbf7f0;
   border: 1px solid rgba(254, 202, 202, 0.28);
   box-shadow: 0 8px 26px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.btn-cream-crimson:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(239, 68, 68, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .btn-cream-ghost {
   background: rgba(245, 239, 230, 0.07);
   color: #f5efe6;
   border: 1px solid rgba(245, 239, 230, 0.16);
+  transition: all 0.22s ease;
 }
 
 .btn-cream-ghost:hover {
@@ -90,11 +120,25 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0.26),
     transparent
   );
-  animation: sheenMove 4.2s ease-in-out infinite;
+  animation: sheenMove 3.8s ease-in-out infinite;
   pointer-events: none;
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.anarchy-float-slow {
+  animation: floatGentle 4.2s ease-in-out infinite;
 }
 
 .anarchy-cinematic-font {

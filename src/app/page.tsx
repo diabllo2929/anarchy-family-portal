@@ -243,118 +243,457 @@ function extractVideoThumbnail(url?: string | null): string | null {
 /* شكل كلمة ANARCHY FAMILY المتحرك حرف بحرف مع نقط دم طبيعية عند الوقوف على الحرف */
 function AnarchyHeroTitle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [bleedingLetters, setBleedingLetters] = useState<Record<number, number>>({});
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dividerRef = useRef<HTMLDivElement | null>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const spawnTendrilRef = useRef<((letterIdx: number, burst?: number) => void) | null>(null);
+
   const mainWord = "ANARCHY".split("");
   const subWord = "FAMILY".split("");
 
-  const dropletsConfig = [
-    { left: "14%", width: 4, height: 11, delay: 0.02, duration: 1.25 },
-    { left: "32%", width: 5.5, height: 16, delay: 0.18, duration: 1.45 },
-    { left: "52%", width: 3.5, height: 10, delay: 0.08, duration: 1.15 },
-    { left: "70%", width: 5, height: 15, delay: 0.28, duration: 1.4 },
-    { left: "86%", width: 3.8, height: 11, delay: 0.14, duration: 1.25 },
-  ];
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animId = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = 0;
+    let height = 0;
+
+    const resize = () => {
+      if (!canvas || !container) return;
+      const rect = container.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    interface Tendril {
+      letterIdx: number;
+      relX: number;
+      length: number;
+      maxLen: number;
+      speed: number;
+      thickness: number;
+      wobble: number;
+      snapped: boolean;
+      recoilLen: number;
+    }
+
+    interface BloodDrop {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      radius: number;
+      trail: { x: number; y: number; r: number }[];
+    }
+
+    interface Splatter {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      radius: number;
+      life: number;
+    }
+
+    interface Puddle {
+      x: number;
+      spread: number;
+      depth: number;
+      life: number;
+      seed: number;
+    }
+
+    interface Ember {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      alpha: number;
+      phase: number;
+    }
+
+    const tendrils: Tendril[] = [];
+    const drops: BloodDrop[] = [];
+    const splatters: Splatter[] = [];
+    const puddles: Puddle[] = [];
+    const embers: Ember[] = Array.from({ length: 26 }, () => ({
+      x: Math.random() * (width || 600),
+      y: Math.random() * (height || 240),
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: -(0.25 + Math.random() * 0.65),
+      size: 1 + Math.random() * 2,
+      alpha: 0.25 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    spawnTendrilRef.current = (letterIdx: number, burst = 2) => {
+      for (let b = 0; b < burst; b++) {
+        if (tendrils.length > 55) tendrils.shift();
+        tendrils.push({
+          letterIdx,
+          relX: 0.16 + Math.random() * 0.68,
+          length: 4 + Math.random() * 6,
+          maxLen: 26 + Math.random() * 34,
+          speed: 0.85 + Math.random() * 1.15,
+          thickness: 3.4 + Math.random() * 2.8,
+          wobble: Math.random() * Math.PI * 2,
+          snapped: false,
+          recoilLen: 0,
+        });
+      }
+    };
+
+    let frame = 0;
+    const render = () => {
+      frame++;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const cRect = container.getBoundingClientRect();
+      const dRect = dividerRef.current?.getBoundingClientRect();
+      const poolY = dRect ? dRect.top - cRect.top + dRect.height * 0.5 : height * 0.72;
+
+      // 1. شرر قرمزي متصاعد بهدوء في الخلفية
+      for (let i = 0; i < embers.length; i++) {
+        const em = embers[i];
+        em.x += em.vx + Math.sin(frame * 0.02 + em.phase) * 0.25;
+        em.y += em.vy;
+        if (em.y < -10) {
+          em.y = height + 10;
+          em.x = Math.random() * width;
+        }
+        if (em.x < -10) em.x = width + 10;
+        if (em.x > width + 10) em.x = -10;
+
+        const flicker = 0.6 + 0.4 * Math.sin(frame * 0.09 + em.phase);
+        ctx.save();
+        ctx.fillStyle = `rgba(239, 68, 68, ${em.alpha * flicker})`;
+        ctx.shadowColor = "rgba(220, 38, 38, 0.85)";
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(em.x, em.y, em.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. برك الدم المتجمعة والمتموجة على خط FAMILY
+      for (let i = puddles.length - 1; i >= 0; i--) {
+        const p = puddles[i];
+        p.life -= 0.0022;
+        if (p.life <= 0) {
+          puddles.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.min(1, p.life * 2.2);
+        ctx.save();
+        const grad = ctx.createRadialGradient(p.x, poolY, 1, p.x, poolY, p.spread);
+        grad.addColorStop(0, `rgba(220, 38, 38, ${0.95 * alpha})`);
+        grad.addColorStop(0.55, `rgba(153, 27, 27, ${0.85 * alpha})`);
+        grad.addColorStop(1, "rgba(127, 29, 29, 0)");
+
+        ctx.fillStyle = grad;
+        ctx.shadowColor = `rgba(239, 68, 68, ${0.7 * alpha})`;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.ellipse(
+          p.x,
+          poolY,
+          p.spread,
+          p.depth * (0.85 + 0.15 * Math.sin(frame * 0.1 + p.seed)),
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        // لمعة سطح البركة
+        ctx.fillStyle = `rgba(255, 195, 195, ${0.38 * alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x - p.spread * 0.2, poolY - p.depth * 0.25, p.spread * 0.35, p.depth * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. خيوط الدم اللزجة المتدلية من حواف الحروف
+      for (let i = tendrils.length - 1; i >= 0; i--) {
+        const t = tendrils[i];
+        const lEl = letterRefs.current[t.letterIdx];
+        if (!lEl) {
+          tendrils.splice(i, 1);
+          continue;
+        }
+        const lRect = lEl.getBoundingClientRect();
+        const anchorX = lRect.left - cRect.left + lRect.width * t.relX;
+        const anchorY = lRect.bottom - cRect.top - 10;
+
+        if (!t.snapped) {
+          t.length += t.speed * (0.75 + 0.45 * Math.sin(frame * 0.08 + t.wobble));
+          if (t.length >= t.maxLen) {
+            t.snapped = true;
+            t.recoilLen = t.length * 0.48;
+            drops.push({
+              x: anchorX + Math.sin(t.wobble) * 1.5,
+              y: anchorY + t.length,
+              vx: (Math.random() - 0.5) * 0.35,
+              vy: 1.4 + Math.random() * 0.9,
+              radius: t.thickness * 0.72,
+              trail: [],
+            });
+          }
+        } else {
+          t.recoilLen *= 0.84;
+          if (t.recoilLen < 1.5) {
+            tendrils.splice(i, 1);
+            continue;
+          }
+        }
+
+        const drawLen = t.snapped ? t.recoilLen : t.length;
+        const stretchRatio = Math.min(1, drawLen / t.maxLen);
+        const sway = Math.sin(frame * 0.06 + t.wobble) * 1.8 * stretchRatio;
+        const tipX = anchorX + sway;
+        const tipY = anchorY + drawLen;
+        const rootHalfW = t.thickness * (1.05 - stretchRatio * 0.35);
+        const neckHalfW = Math.max(0.75, t.thickness * (0.48 - stretchRatio * 0.32));
+        const bulbR = t.snapped ? neckHalfW : t.thickness * (0.45 + stretchRatio * 0.48);
+
+        const tGrad = ctx.createLinearGradient(anchorX, anchorY, tipX, tipY);
+        tGrad.addColorStop(0, "#7f1d1d");
+        tGrad.addColorStop(0.5, "#dc2626");
+        tGrad.addColorStop(1, "#ff3b3b");
+
+        ctx.save();
+        ctx.fillStyle = tGrad;
+        ctx.shadowColor = "rgba(220, 38, 38, 0.75)";
+        ctx.shadowBlur = 7;
+
+        ctx.beginPath();
+        ctx.moveTo(anchorX - rootHalfW, anchorY);
+        ctx.bezierCurveTo(
+          anchorX - rootHalfW * 0.4,
+          anchorY + drawLen * 0.35,
+          tipX - neckHalfW,
+          anchorY + drawLen * 0.72,
+          tipX - bulbR,
+          tipY - bulbR * 0.3
+        );
+        ctx.arc(tipX, tipY, bulbR, Math.PI, 0, true);
+        ctx.bezierCurveTo(
+          tipX + neckHalfW,
+          anchorY + drawLen * 0.72,
+          anchorX + rootHalfW * 0.4,
+          anchorY + drawLen * 0.35,
+          anchorX + rootHalfW,
+          anchorY
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        // لمعة ضوئية على جانب خيط الدم
+        ctx.strokeStyle = "rgba(255, 210, 210, 0.36)";
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.moveTo(anchorX - rootHalfW * 0.35, anchorY + 2);
+        ctx.quadraticCurveTo(
+          tipX - neckHalfW * 0.5,
+          anchorY + drawLen * 0.55,
+          tipX - bulbR * 0.35,
+          tipY - bulbR * 0.2
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. قطرات الدم المتساقطة وطرطشتها عند الاصطدام بخط FAMILY
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        d.vy += 0.24;
+        d.x += d.vx;
+        d.y += d.vy;
+        d.trail.push({ x: d.x, y: d.y, r: d.radius });
+        if (d.trail.length > 7) d.trail.shift();
+
+        ctx.save();
+        for (let k = 0; k < d.trail.length; k++) {
+          const pt = d.trail[k];
+          const ratio = (k + 1) / d.trail.length;
+          ctx.fillStyle = `rgba(220, 38, 38, ${ratio * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r * (0.35 + ratio * 0.65), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // لمعة القطرة
+        ctx.fillStyle = "rgba(255, 220, 220, 0.7)";
+        ctx.beginPath();
+        ctx.arc(d.x - d.radius * 0.3, d.y - d.radius * 0.3, d.radius * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (d.y >= poolY) {
+          const existingPuddle = puddles.find((p) => Math.abs(p.x - d.x) < 26);
+          if (existingPuddle) {
+            existingPuddle.spread = Math.min(48, existingPuddle.spread + 3.5);
+            existingPuddle.depth = Math.min(4.6, existingPuddle.depth + 0.35);
+            existingPuddle.life = Math.min(1.4, existingPuddle.life + 0.35);
+          } else {
+            puddles.push({
+              x: d.x,
+              spread: 11 + Math.random() * 6,
+              depth: 2.2,
+              life: 1.2,
+              seed: Math.random() * 6,
+            });
+          }
+
+          for (let s = 0; s < 6; s++) {
+            const ang = -Math.PI * (0.12 + Math.random() * 0.76);
+            const spd = 1.4 + Math.random() * 2.8;
+            splatters.push({
+              x: d.x,
+              y: poolY - 1,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              radius: 1.1 + Math.random() * 1.4,
+              life: 1,
+            });
+          }
+          drops.splice(i, 1);
+        }
+      }
+
+      // 5. جزيئات الطرطشة الدقيقة
+      for (let i = splatters.length - 1; i >= 0; i--) {
+        const sp = splatters[i];
+        sp.vy += 0.2;
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= 0.042;
+        if (sp.life <= 0) {
+          splatters.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.fillStyle = `rgba(239, 68, 68, ${sp.life})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    render();
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  const triggerLetterBleed = (index: number) => {
+    setHoveredIndex(index);
+    setBleedingLetters((prev) => ({ ...prev, [index]: Date.now() }));
+    spawnTendrilRef.current?.(index, 2);
+  };
 
   return (
     <div
+      ref={containerRef}
       dir="ltr"
-      className="relative flex flex-col items-center justify-center select-none py-5 group mb-6"
+      className="relative flex flex-col items-center justify-center select-none py-6 group mb-6 overflow-visible"
     >
+      {/* Canvas محرك الدم السائل والطرطشة 60fps */}
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none absolute inset-0 w-full h-full z-20"
+      />
+
+      {/* هالة إضاءة خلفية تتفاعل مع الحروف */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
+          className={`h-32 w-96 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
-              ? "bg-red-600/30"
-              : "bg-[#f5efe6]/[0.10] group-hover:bg-[#f5efe6]/[0.16]"
+              ? "bg-red-600/35 scale-110"
+              : "bg-[#f5efe6]/[0.11] group-hover:bg-red-700/20"
           }`}
         />
       </div>
 
+      {/* حروف ANARCHY الكريمية التفاعلية */}
       <h1
         onMouseLeave={() => setHoveredIndex(null)}
         className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-3 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
+          const recentlyBled =
+            bleedingLetters[index] && Date.now() - bleedingLetters[index] < 1600;
           return (
             <span
               key={index}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
+              ref={(el) => {
+                letterRefs.current[index] = el;
+              }}
+              onMouseEnter={() => triggerLetterBleed(index)}
+              onMouseMove={() => {
+                if (Math.random() < 0.22) spawnTendrilRef.current?.(index, 1);
+              }}
               style={{
                 transform: isHovered
-                  ? `translateY(-10px) scale(1.15) rotate(${index % 2 === 0 ? -2 : 2}deg)`
+                  ? `translateY(-13px) scale(1.17) rotate(${index % 2 === 0 ? -2.5 : 2.5}deg)`
+                  : recentlyBled
+                  ? "translateY(-3px) scale(1.03)"
                   : "translateY(0px) scale(1) rotate(0deg)",
                 textShadow: isHovered
-                  ? "0 0 26px rgba(239, 68, 68, 0.95), 0 0 12px rgba(245, 239, 230, 0.65)"
+                  ? "0 0 30px rgba(239, 68, 68, 0.98), 0 0 14px rgba(245, 239, 230, 0.7)"
+                  : recentlyBled
+                  ? "0 0 18px rgba(220, 38, 38, 0.65)"
                   : undefined,
               }}
               className={`relative inline-block cursor-pointer transition-all duration-200 ease-out ${
-                isHovered ? "text-[#ff3333]" : "anarchy-cream-letter"
+                isHovered
+                  ? "text-[#ff3333]"
+                  : recentlyBled
+                  ? "text-[#ffd8d8]"
+                  : "anarchy-cream-letter"
               }`}
             >
               {char}
-
-              {isHovered && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 right-0 -bottom-1 h-16 overflow-visible"
-                >
-                  <span className="absolute top-0 left-[10%] right-[10%] h-[3px] rounded-full bg-gradient-to-r from-transparent via-red-600 to-transparent shadow-[0_0_8px_rgba(220,38,38,0.9)]" />
-
-                  {dropletsConfig.map((drop, dIdx) => (
-                    <motion.span
-                      key={dIdx}
-                      style={{
-                        left: drop.left,
-                        width: `${drop.width}px`,
-                        height: `${drop.height}px`,
-                        borderRadius: "45% 45% 65% 65%",
-                      }}
-                      initial={{
-                        y: -1,
-                        opacity: 0,
-                        scaleY: 0.4,
-                        scaleX: 0.85,
-                      }}
-                      animate={{
-                        y: [-1, 7, 48],
-                        opacity: [0, 1, 0.95, 0],
-                        scaleY: [0.4, 1.45, 0.85],
-                        scaleX: [0.85, 0.7, 1.1],
-                      }}
-                      transition={{
-                        duration: drop.duration,
-                        repeat: Infinity,
-                        repeatDelay: 0.15 + dIdx * 0.07,
-                        delay: drop.delay,
-                        ease: [0.35, 0.05, 0.85, 0.95],
-                      }}
-                      className="absolute top-0 bg-gradient-to-b from-[#991b1b] via-[#ef4444] to-[#7f1d1d] shadow-[0_3px_10px_rgba(220,38,38,0.9)]"
-                    />
-                  ))}
-                </span>
-              )}
             </span>
           );
         })}
       </h1>
 
-      <div className="relative z-10 mt-3 flex items-center gap-4">
-        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-[#f5efe6]/75 to-transparent" />
+      {/* شريط FAMILY الذي تتجمع وتطرطش عليه قطرات الدم */}
+      <div ref={dividerRef} className="relative z-10 mt-4 flex items-center gap-4">
+        <span className="h-[1.5px] w-14 sm:w-24 bg-gradient-to-l from-red-500/80 via-[#f5efe6]/60 to-transparent" />
         <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-[#e8dcc8]">
           {subWord.map((char, idx) => (
             <span
               key={idx}
-              className="inline-block cursor-default tracking-[0.25em] hover:text-white hover:scale-125 transition-all duration-150"
+              className="inline-block cursor-default tracking-[0.25em] hover:text-red-400 hover:scale-125 transition-all duration-150"
             >
               {char}
             </span>
           ))}
         </div>
-        <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-[#f5efe6]/75 to-transparent" />
+        <span className="h-[1.5px] w-14 sm:w-24 bg-gradient-to-r from-red-500/80 via-[#f5efe6]/60 to-transparent" />
       </div>
 
-      <p className="mt-2.5 text-[11px] sm:text-xs font-medium text-[#d7c7b0]/85 tracking-[0.16em]">
+      <p className="relative z-10 mt-2.5 text-[11px] sm:text-xs font-medium text-[#d7c7b0]/85 tracking-[0.16em]">
         عائلة الأناركي • منظمة الظل
       </p>
     </div>
@@ -363,42 +702,61 @@ function AnarchyHeroTitle() {
 function SpotlightCard({
   children,
   className = "",
-  onClick,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  onClick?: () => void;
-}) {
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [hovered, setHovered] = useState(false);
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [spot, setSpot] = useState({ x: 50, y: 50, rx: 0, ry: 0, active: false });
 
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setSpot({
+      x: px * 100,
+      y: py * 100,
+      rx: (0.5 - py) * 5.5,
+      ry: (px - 0.5) * 5.5,
+      active: true,
+    });
+    props.onMouseMove?.(e);
+  };
+
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
+    setSpot((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
+    props.onMouseLeave?.(e);
   };
 
   return (
-    <motion.div
-      whileHover={{ y: -4, scale: 1.008 }}
-      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+    <div
+      {...props}
+      ref={cardRef}
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={onClick}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        ...props.style,
+        transform: spot.active
+          ? `perspective(900px) rotateX(${spot.rx}deg) rotateY(${spot.ry}deg) translateY(-2px)`
+          : "perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)",
+        transition: spot.active
+          ? "transform 0.12s ease-out"
+          : "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
       className={`relative overflow-hidden ${className}`}
     >
       <div
-        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
+        aria-hidden="true"
         style={{
-          opacity: hovered ? 1 : 0,
-          background: `radial-gradient(420px circle at ${pos.x}px ${pos.y}px, rgba(245, 239, 230, 0.14), rgba(239, 68, 68, 0.16) 45%, transparent 75%)`,
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(280px circle at ${spot.x}% ${spot.y}%, rgba(239, 68, 68, 0.18), rgba(245, 239, 230, 0.06) 45%, transparent 75%)`,
         }}
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300 z-0"
       />
-      {children}
-    </motion.div>
+      <div className="relative z-10 h-full">{children}</div>
+    </div>
   );
 }
-
 export default function AnarchyPortal() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -3322,191 +3680,105 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
-      <header className="sticky top-3 z-40 max-w-[1520px] mx-auto px-3 sm:px-6 overflow-visible">
-        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.12),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-visible">
+      <header className="sticky top-3 z-40 max-w-[1680px] mx-auto px-2 sm:px-4 overflow-visible">
+        <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_55px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-visible">
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
-          {/* يمين: لوجو واسم العيلة */}
+          {/* يمين: لوجو واسم العيلة مضغوط باحترافية */}
           <button
             onClick={() => {
               setActiveTab("home");
               setMoreMenuOpen(false);
             }}
-            className="flex items-center gap-3 shrink-0 cursor-pointer group"
+            className="flex items-center gap-2 shrink-0 cursor-pointer group"
           >
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-red-600/30 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
               <AnarchyAnimatedLogo size="sm" />
             </div>
-            <div className="text-right">
-              <div className="flex items-center gap-1.5">
-                <span className="font-black text-base tracking-[0.12em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
+            <div className="text-right hidden sm:block">
+              <div className="flex items-center gap-1">
+                <span className="font-black text-xs xl:text-sm tracking-[0.1em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
                   ANARCHY
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
               </div>
-              <span className="text-[8px] font-black tracking-[0.26em] text-[#d7c7b0]/75 uppercase block mt-1">
-                KAYAN • SYNDICATE
+              <span className="text-[7px] font-black tracking-[0.2em] text-[#d7c7b0]/70 uppercase block mt-0.5">
+                SYNDICATE
               </span>
             </div>
           </button>
 
-          {/* منتصف: شريط الأقسام الأساسي بمساحات واسعة ومريحة */}
-          <nav className="hidden lg:flex items-center justify-start gap-1 bg-black/70 border border-white/12 rounded-full p-1.5 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-visible">
-            {visibleNavItems
-              .filter(
-                (item) =>
-                  !["about", "rules", "vault", "weapons"].includes(item.id)
-              )
-              .map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id && !item.isLocked;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      if (item.isLocked) {
-                        showLockedNotice(item.label, item.lockScope);
-                        return;
-                      }
-                      setActiveTab(item.id);
-                      setMoreMenuOpen(false);
-                    }}
-                    title={
-                      item.isLocked
-                        ? item.lockScope === "family"
-                          ? `${item.label} (مقفول — لأعضاء العيلة فقط)`
-                          : `${item.label} (مقفول — للإدارة فقط)`
-                        : item.label
+          {/* منتصف: جميع الـ 13 قسم ظاهرة بالكامل دفعة واحدة بدون سكرول أو قوائم مخفية */}
+          <nav className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 bg-black/75 border border-white/12 rounded-full p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] overflow-visible">
+            {visibleNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id && !item.isLocked;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    if (item.isLocked) {
+                      showLockedNotice(item.label, item.lockScope);
+                      return;
                     }
-                    className={`relative px-3.5 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      item.isLocked
-                        ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
-                        : active
-                        ? "text-[#120809]"
-                        : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
-                    }`}
-                  >
-                    {active && (
-                      <motion.div
-                        layoutId="topNavPill"
-                        transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-gradient-to-b from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] shadow-[0_4px_20px_rgba(245,239,230,0.4)] border border-white"
-                      />
-                    )}
-                    <Icon
-                      className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors ${
-                        item.isLocked
-                          ? "text-zinc-500"
-                          : active
-                          ? "text-red-600"
-                          : "text-red-400"
-                      }`}
+                    setActiveTab(item.id);
+                    setMoreMenuOpen(false);
+                  }}
+                  title={
+                    item.isLocked
+                      ? item.lockScope === "family"
+                        ? `${item.label} (مقفول — لأعضاء العيلة فقط)`
+                        : `${item.label} (مقفول — للإدارة فقط)`
+                      : item.label
+                  }
+                  className={`relative px-1.5 xl:px-2 py-1.5 rounded-full text-[10px] xl:text-[11px] font-black flex items-center gap-1 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    item.isLocked
+                      ? "text-zinc-400/80 hover:text-amber-300 hover:bg-red-950/30 border border-transparent hover:border-amber-500/30"
+                      : active
+                      ? "text-[#120809]"
+                      : "text-[#f5efe6]/85 hover:text-white hover:bg-gradient-to-b hover:from-white/10 hover:to-red-950/25"
+                  }`}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="topNavPill"
+                      transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-b from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] shadow-[0_4px_18px_rgba(245,239,230,0.42)] border border-white"
                     />
-                    <span className="relative z-10">{item.label}</span>
-                    {item.isLocked && (
-                      <Lock className="relative z-10 w-3 h-3 text-amber-400/90 shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-
-            {/* قائمة المزيد (عن العيلة • القوانين • الخزنة • لوج السلاح) */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setMoreMenuOpen((prev) => !prev)}
-                className={`relative px-3.5 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
-                  ["about", "rules", "vault", "weapons"].includes(activeTab)
-                    ? "bg-gradient-to-b from-[#fffdf9] to-[#dfd0b8] text-[#120809] shadow-[0_4px_20px_rgba(245,239,230,0.4)]"
-                    : "text-[#f5efe6]/85 hover:text-white hover:bg-white/[0.08]"
-                }`}
-              >
-                <BookOpen
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    ["about", "rules", "vault", "weapons"].includes(activeTab)
-                      ? "text-red-600"
-                      : "text-red-400"
-                  }`}
-                />
-                <span>المزيد</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    moreMenuOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {moreMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.16 }}
-                    className="absolute left-0 mt-2.5 w-52 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_20px_50px_rgba(0,0,0,0.92)] p-1.5 space-y-1 z-50"
-                  >
-                    {visibleNavItems
-                      .filter((item) =>
-                        ["about", "rules", "vault", "weapons"].includes(item.id)
-                      )
-                      .map((subItem) => {
-                        const SubIcon = subItem.icon;
-                        const isSubActive = activeTab === subItem.id && !subItem.isLocked;
-                        return (
-                          <button
-                            key={`more-${subItem.id}`}
-                            type="button"
-                            onClick={() => {
-                              if (subItem.isLocked) {
-                                showLockedNotice(subItem.label, subItem.lockScope);
-                                return;
-                              }
-                              setActiveTab(subItem.id);
-                              setMoreMenuOpen(false);
-                            }}
-                            className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                              subItem.isLocked
-                                ? "text-zinc-400 hover:bg-red-950/30"
-                                : isSubActive
-                                ? "bg-[#f5efe6] text-[#120809]"
-                                : "text-[#f5efe6]/85 hover:bg-white/10"
-                            }`}
-                          >
-                            <span className="flex items-center gap-2.5">
-                              <SubIcon
-                                className={`w-3.5 h-3.5 ${
-                                  isSubActive ? "text-red-600" : "text-red-400"
-                                }`}
-                              />
-                              <span>{subItem.label}</span>
-                            </span>
-                            {subItem.isLocked && (
-                              <Lock className="w-3 h-3 text-amber-400 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                  )}
+                  <Icon
+                    className={`relative z-10 w-3 h-3 shrink-0 transition-colors ${
+                      item.isLocked
+                        ? "text-zinc-500"
+                        : active
+                        ? "text-red-600"
+                        : "text-red-400"
+                    }`}
+                  />
+                  <span className="relative z-10">{item.label}</span>
+                  {item.isLocked && (
+                    <Lock className="relative z-10 w-2.5 h-2.5 text-amber-400/90 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
           </nav>
 
-          {/* يسار: أيقونة البحث السريع + لوحة القيادة + بطاقة العضو + الخروج */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* يسار: البحث السريع + لوحة القيادة + بطاقة العضو + الخروج */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setNavSearchOpen((prev) => !prev)}
                 title="بحث سريع في الأقسام"
-                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
                   navSearchOpen
                     ? "bg-[#f5efe6] text-[#120809] border-white"
                     : "bg-black/70 border-white/15 text-[#f5efe6]/80 hover:text-white hover:border-red-500/60"
                 }`}
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-3.5 h-3.5" />
               </button>
 
               <AnimatePresence>
@@ -3609,17 +3881,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                   setActiveTab("admin");
                   setMoreMenuOpen(false);
                 }}
-                className={`px-3.5 py-2 rounded-full text-xs font-black flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-black flex items-center gap-1 whitespace-nowrap cursor-pointer transition-all shrink-0 ${
                   activeTab === "admin"
                     ? "btn-cream-ivory ring-2 ring-red-500 shadow-[0_0_25px_rgba(239,68,68,0.5)]"
                     : "btn-cream-crimson animate-sheen shadow-[0_6px_22px_rgba(220,38,38,0.45)]"
                 }`}
               >
-                <Settings className="w-3.5 h-3.5 shrink-0" />
+                <Settings className="w-3 h-3 shrink-0" />
                 <span className="hidden sm:inline">لوحة القيادة</span>
                 <span className="sm:hidden">الأدمن</span>
                 {pendingAppsCount > 0 && (
-                  <span className="bg-black text-amber-300 border border-amber-400/40 text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                  <span className="bg-black text-amber-300 border border-amber-400/40 text-[9px] font-black px-1.5 rounded-full">
                     {pendingAppsCount}
                   </span>
                 )}
@@ -3630,25 +3902,25 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
               type="button"
               onClick={() => currentMember && setDossierMember(currentMember)}
               title="عرض بطاقة هويتك (Syndicate ID)"
-              className="hidden xl:flex items-center gap-2 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-3 pr-1.5 py-1 rounded-full cursor-pointer transition-all shrink-0"
+              className="hidden 2xl:flex items-center gap-1.5 bg-black/75 hover:bg-black/95 border border-[#f5efe6]/18 hover:border-red-400/60 pl-2.5 pr-1 py-0.5 rounded-full cursor-pointer transition-all shrink-0"
             >
               {currentMember?.avatar_url ? (
                 <img
                   src={currentMember.avatar_url}
                   alt=""
-                  className="w-7 h-7 rounded-full object-cover border border-red-500/70"
+                  className="w-6 h-6 rounded-full object-cover border border-red-500/70"
                 />
               ) : (
-                <div className="w-7 h-7 rounded-full bg-red-950 border border-red-500/50 flex items-center justify-center text-[11px] font-black text-red-400">
+                <div className="w-6 h-6 rounded-full bg-red-950 border border-red-500/50 flex items-center justify-center text-[10px] font-black text-red-400">
                   {(currentMember?.ic_name || currentUserEmail).charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="text-right leading-tight">
-                <span className="text-[11px] font-black text-white block max-w-[85px] truncate">
+                <span className="text-[10px] font-black text-white block max-w-[70px] truncate">
                   {currentMember?.discord_username || currentMember?.ic_name || currentUserEmail.split("@")[0]}
                 </span>
-                <span className="text-[9px] font-black text-red-400 block max-w-[95px] truncate">
-                  {currentMemberRoles.join(" • ")}
+                <span className="text-[8px] font-black text-red-400 block max-w-[75px] truncate">
+                  {currentMemberRoles[0] || "عضو"}
                 </span>
               </div>
             </button>
@@ -3656,15 +3928,15 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             <button
               onClick={handleLogout}
               title="تسجيل الخروج"
-              className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-black/65 border border-white/12 hover:border-red-500/50 text-zinc-300 hover:text-red-400 transition-all cursor-pointer shrink-0"
+              className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-black/65 border border-white/12 hover:border-red-500/50 text-zinc-300 hover:text-red-400 transition-all cursor-pointer shrink-0"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="lg:hidden flex items-center justify-center w-9 h-9 rounded-full bg-[#f5efe6] text-[#120809] font-black cursor-pointer shrink-0"
+              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-full bg-[#f5efe6] text-[#120809] font-black cursor-pointer shrink-0"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>

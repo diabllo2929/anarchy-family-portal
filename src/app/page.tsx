@@ -1271,18 +1271,18 @@ const [tickets, setTickets] = useState<any[]>([]);
 
 const TAB_ORDER: TabType[] = [
     "home",
+    "apply",
     "roster",
+    "tasks",
+    "leaderboard",
+    "shop",
+    "vault",
+    "weapons",
+    "tickets",
+    "rules",
     "gallery",
     "streamers",
     "about",
-    "rules",
-    "apply",
-    "leaderboard",
-    "tasks",
-    "shop",
-    "tickets",
-    "vault",
-    "weapons",
     "admin",
   ];
 
@@ -3521,18 +3521,18 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     adminOnly?: boolean;
   }[] = [
     { id: "home", label: "الرئيسية", icon: Home },
+    { id: "apply", label: "التقديم", icon: UserPlus },
     { id: "roster", label: "الأعضاء", icon: Users },
+    { id: "tasks", label: "التاسك", icon: CheckSquare, familyOnly: true },
+    { id: "leaderboard", label: "الليدربورد", icon: Trophy },
+    { id: "shop", label: "المتجر", icon: ShoppingBag, familyOnly: true },
+    { id: "vault", label: "الخزنة", icon: Vault, adminOnly: true },
+    { id: "weapons", label: "لوج السلاح", icon: Crosshair, adminOnly: true },
+    { id: "tickets", label: "التيكت", icon: Ticket, familyOnly: true },
+    { id: "rules", label: "القوانين", icon: Scale },
     { id: "gallery", label: "المعرض", icon: ImageIcon },
     { id: "streamers", label: "الاستريمرز", icon: Tv },
     { id: "about", label: "عن العيلة", icon: BookOpen },
-    { id: "rules", label: "القوانين", icon: Scale },
-    { id: "apply", label: "التقديم", icon: UserPlus },
-    { id: "leaderboard", label: "الليدربورد", icon: Trophy },
-    { id: "tasks", label: "التاسك", icon: CheckSquare, familyOnly: true },
-    { id: "shop", label: "المتجر", icon: ShoppingBag, familyOnly: true },
-    { id: "tickets", label: "التيكت", icon: Ticket, familyOnly: true },
-    { id: "vault", label: "الخزنة", icon: Vault, adminOnly: true },
-    { id: "weapons", label: "لوج السلاح", icon: Crosshair, adminOnly: true },
   ];
 
   const visibleNavItems = navItems.map((item) => {
@@ -3700,7 +3700,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             </div>
             <div className="text-right">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-sm sm:text-base tracking-[0.14em] text-[#f5efe6] group-hover:text-red-400 transition-colors leading-none">
+                <span className="font-black text-sm sm:text-base tracking-[0.14em] anarchy-cream-letter group-hover:text-red-400 transition-colors leading-none">
                   ANARCHY
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />

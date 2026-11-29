@@ -147,9 +147,9 @@
 }
 
 .anarchy-cream-letter {
-  background: linear-gradient(180deg, #ffffff 0%, #f5efe6 58%, #d7c7b0 100%);
+  background: linear-gradient(180deg, #fff7e8 0%, #f3dfc1 42%, #dab888 78%, #b98d54 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.92));
+  filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 18px rgba(243, 223, 193, 0.28));
 }

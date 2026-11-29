@@ -245,523 +245,49 @@ function extractVideoThumbnail(url?: string | null): string | null {
 /* شكل كلمة ANARCHY FAMILY المتحرك حرف بحرف مع نقط دم طبيعية عند الوقوف على الحرف */
 function AnarchyHeroTitle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [cursorTilt, setCursorTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
-  const [wetLevels, setWetLevels] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
-
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dividerRef = useRef<HTMLDivElement | null>(null);
-  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const lastDripAtRef = useRef<number[]>([0, 0, 0, 0, 0, 0, 0]);
-  const spawnDropRef = useRef<((letterIdx: number) => void) | null>(null);
-
   const mainWord = "ANARCHY".split("");
   const subWord = "FAMILY".split("");
 
-  // جفاف تدريجي ناعم لحافة الحرف بعد نزول القطرة
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setWetLevels((prev) => {
-        let changed = false;
-        const next = prev.map((v, idx) => {
-          if (hoveredIndex === idx) {
-            if (v !== 1) changed = true;
-            return 1;
-          }
-          if (v > 0.01) {
-            changed = true;
-            return Math.max(0, v - 0.025);
-          }
-          if (v !== 0) changed = true;
-          return 0;
-        });
-        return changed ? next : prev;
-      });
-    }, 60);
-    return () => clearInterval(timer);
-  }, [hoveredIndex]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animId = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let width = 0;
-    let height = 0;
-
-    const resize = () => {
-      if (!canvas || !container) return;
-      const rect = container.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    interface ViscousStrand {
-      letterIdx: number;
-      relX: number;
-      poolWidth: number;
-      length: number;
-      maxLen: number;
-      speed: number;
-      beadRadius: number;
-      phase: number;
-      snapped: boolean;
-      recoilLen: number;
-      recoilVel: number;
-    }
-
-    interface FallingDrop {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-    }
-
-    interface MicroSplash {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-      life: number;
-    }
-
-    interface SurfaceBead {
-      x: number;
-      rx: number;
-      ry: number;
-      life: number;
-    }
-
-    const strands: ViscousStrand[] = [];
-    const drops: FallingDrop[] = [];
-    const splashes: MicroSplash[] = [];
-    const surfaceBeads: SurfaceBead[] = [];
-
-    // سقف أقصى للخيوط النشطة لمنع الزحمة نهائياً
-    const MAX_STRANDS = 9;
-
-    spawnDropRef.current = (letterIdx: number) => {
-      // منع تكرار أكثر من قطرتين على نفس الحرف في نفس اللحظة
-      const activeOnLetter = strands.filter(
-        (s) => s.letterIdx === letterIdx && !s.snapped
-      ).length;
-      if (activeOnLetter >= 2) return;
-
-      if (strands.length >= MAX_STRANDS) {
-        strands.shift();
-      }
-
-      // نقاط ارتكاز طبيعية عند الحواف السفلية لكل حرف
-      const anchorPresets: Record<number, number[]> = {
-        0: [0.22, 0.78], // A
-        1: [0.24, 0.76], // N
-        2: [0.22, 0.78], // A
-        3: [0.25, 0.74], // R
-        4: [0.48, 0.62], // C
-        5: [0.24, 0.76], // H
-        6: [0.5, 0.52],  // Y
-      };
-      const choices = anchorPresets[letterIdx] || [0.35, 0.65];
-      const baseRelX = choices[Math.floor(Math.random() * choices.length)];
-      const jitterX = (Math.random() - 0.5) * 0.08;
-
-      strands.push({
-        letterIdx,
-        relX: Math.min(0.84, Math.max(0.16, baseRelX + jitterX)),
-        poolWidth: 6.5 + Math.random() * 2.5,
-        length: 2.5,
-        maxLen: 20 + Math.random() * 14,
-        speed: 0.42 + Math.random() * 0.24,
-        beadRadius: 2.3 + Math.random() * 0.65,
-        phase: Math.random() * Math.PI * 2,
-        snapped: false,
-        recoilLen: 0,
-        recoilVel: 0,
-      });
-    };
-
-    let frame = 0;
-    const render = () => {
-      frame++;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      const cRect = container.getBoundingClientRect();
-      const dRect = dividerRef.current?.getBoundingClientRect();
-      const impactY = dRect
-        ? dRect.top - cRect.top + dRect.height * 0.5
-        : height * 0.73;
-
-      // 1. نقط الدم اللامعة المستقرة بهدوء فوق خط FAMILY
-      for (let i = surfaceBeads.length - 1; i >= 0; i--) {
-        const b = surfaceBeads[i];
-        b.life -= 0.0018;
-        if (b.life <= 0) {
-          surfaceBeads.splice(i, 1);
-          continue;
-        }
-        const alpha = Math.min(1, b.life * 2.6);
-
-        ctx.save();
-        ctx.shadowColor = `rgba(10, 0, 2, ${0.7 * alpha})`;
-        ctx.shadowBlur = 4;
-
-        const bGrad = ctx.createRadialGradient(
-          b.x - b.rx * 0.2,
-          impactY - b.ry * 0.3,
-          0.4,
-          b.x,
-          impactY,
-          b.rx
-        );
-        bGrad.addColorStop(0, `rgba(175, 16, 28, ${0.95 * alpha})`);
-        bGrad.addColorStop(0.65, `rgba(92, 6, 12, ${0.92 * alpha})`);
-        bGrad.addColorStop(1, `rgba(42, 2, 5, ${0.65 * alpha})`);
-
-        ctx.fillStyle = bGrad;
-        ctx.beginPath();
-        ctx.ellipse(b.x, impactY, b.rx, b.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // لمعة انعكاس الضوء على سطح النقطة
-        ctx.fillStyle = `rgba(255, 220, 220, ${0.55 * alpha})`;
-        ctx.beginPath();
-        ctx.ellipse(
-          b.x - b.rx * 0.28,
-          impactY - b.ry * 0.32,
-          b.rx * 0.32,
-          b.ry * 0.26,
-          -0.15,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // 2. الخيوط اللزجة الدقيقة المتدلية من حواف الحروف
-      for (let i = strands.length - 1; i >= 0; i--) {
-        const st = strands[i];
-        const lEl = letterRefs.current[st.letterIdx];
-        if (!lEl) {
-          strands.splice(i, 1);
-          continue;
-        }
-
-        const lRect = lEl.getBoundingClientRect();
-        const anchorX = lRect.left - cRect.left + lRect.width * st.relX;
-        const anchorY = lRect.bottom - cRect.top - 13;
-
-        if (!st.snapped) {
-          // تسارع طبيعي مع ثقل القطرة في نهايتها
-          const gravityAccel = 1 + (st.length / st.maxLen) * 0.85;
-          st.length += st.speed * gravityAccel;
-
-          if (st.length >= st.maxLen) {
-            st.snapped = true;
-            st.recoilLen = st.length * 0.42;
-            st.recoilVel = -1.6;
-
-            drops.push({
-              x: anchorX,
-              y: anchorY + st.length,
-              vx: (Math.random() - 0.5) * 0.14,
-              vy: 1.35,
-              radius: st.beadRadius,
-            });
-          }
-        } else {
-          // ارتداد مرن للخيط المتبقي بعد انفصال القطرة
-          st.recoilVel += -st.recoilLen * 0.14;
-          st.recoilVel *= 0.78;
-          st.recoilLen += st.recoilVel;
-          if (st.recoilLen <= 1.2) {
-            strands.splice(i, 1);
-            continue;
-          }
-        }
-
-        const curLen = Math.max(1.2, st.snapped ? st.recoilLen : st.length);
-        const tension = Math.min(1, curLen / st.maxLen);
-        const microSway = Math.sin(frame * 0.045 + st.phase) * 0.65 * tension;
-        const tipX = anchorX + microSway;
-        const tipY = anchorY + curLen;
-
-        // عنق الخيط يرقّ تدريجياً كلما اقترب من الانفصال
-        const baseHalfW = st.poolWidth * (0.52 - tension * 0.14);
-        const neckHalfW = Math.max(0.45, st.beadRadius * (0.42 - tension * 0.28));
-        const bulbR = st.snapped
-          ? Math.max(0.7, neckHalfW * 1.15)
-          : st.beadRadius * (0.55 + tension * 0.52);
-
-        ctx.save();
-        ctx.shadowColor = "rgba(12, 0, 2, 0.72)";
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 1.5;
-
-        const fluidGrad = ctx.createLinearGradient(anchorX, anchorY, tipX, tipY + bulbR);
-        fluidGrad.addColorStop(0, "#2c0205");
-        fluidGrad.addColorStop(0.45, "#780810");
-        fluidGrad.addColorStop(0.85, "#b3121e");
-        fluidGrad.addColorStop(1, "#d91c2a");
-
-        ctx.fillStyle = fluidGrad;
-        ctx.beginPath();
-        ctx.moveTo(anchorX - baseHalfW, anchorY);
-        ctx.bezierCurveTo(
-          anchorX - baseHalfW * 0.28,
-          anchorY + curLen * 0.28,
-          tipX - neckHalfW,
-          anchorY + curLen * 0.72,
-          tipX - bulbR,
-          tipY - bulbR * 0.22
-        );
-        ctx.arc(tipX, tipY, bulbR, Math.PI, 0, true);
-        ctx.bezierCurveTo(
-          tipX + neckHalfW,
-          anchorY + curLen * 0.72,
-          anchorX + baseHalfW * 0.28,
-          anchorY + curLen * 0.28,
-          anchorX + baseHalfW,
-          anchorY
-        );
-        ctx.closePath();
-        ctx.fill();
-
-        // لمعة سائلة رفيعة على جنب الخيط ورأس القطرة
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
-        if (!st.snapped && bulbR > 1.3) {
-          ctx.fillStyle = "rgba(255, 222, 222, 0.58)";
-          ctx.beginPath();
-          ctx.ellipse(
-            tipX - bulbR * 0.34,
-            tipY - bulbR * 0.12,
-            bulbR * 0.22,
-            bulbR * 0.44,
-            -0.2,
-            0,
-            Math.PI * 2
-          );
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // 3. القطرات الساقطة بشكل دمعة حقيقية مشدودة بالسرعة
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        d.vy += 0.24;
-        d.x += d.vx;
-        d.y += d.vy;
-
-        const stretchY = Math.min(1.65, 1 + d.vy * 0.065);
-        const rX = d.radius / Math.sqrt(stretchY);
-        const rY = d.radius * stretchY;
-
-        ctx.save();
-        ctx.translate(d.x, d.y);
-        ctx.shadowColor = "rgba(10, 0, 2, 0.68)";
-        ctx.shadowBlur = 4;
-
-        const dropGrad = ctx.createRadialGradient(
-          -rX * 0.25,
-          rY * 0.15,
-          0.3,
-          0,
-          0,
-          rY * 1.2
-        );
-        dropGrad.addColorStop(0, "#d91c2a");
-        dropGrad.addColorStop(0.55, "#850912");
-        dropGrad.addColorStop(1, "#330306");
-
-        ctx.fillStyle = dropGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, -rY * 1.45);
-        ctx.bezierCurveTo(rX * 0.95, -rY * 0.35, rX, rY * 0.85, 0, rY);
-        ctx.bezierCurveTo(-rX, rY * 0.85, -rX * 0.95, -rY * 0.35, 0, -rY * 1.45);
-        ctx.closePath();
-        ctx.fill();
-
-        // لمعة انعكاس الضوء على القطرة الساقطة
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(255, 228, 228, 0.65)";
-        ctx.beginPath();
-        ctx.ellipse(-rX * 0.32, rY * 0.12, rX * 0.22, rY * 0.36, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        if (d.y >= impactY) {
-          const nearBead = surfaceBeads.find((b) => Math.abs(b.x - d.x) < 16);
-          if (nearBead) {
-            nearBead.rx = Math.min(15, nearBead.rx + 2.2);
-            nearBead.ry = Math.min(2.6, nearBead.ry + 0.25);
-            nearBead.life = Math.min(1.4, nearBead.life + 0.35);
-          } else {
-            if (surfaceBeads.length > 14) surfaceBeads.shift();
-            surfaceBeads.push({
-              x: d.x,
-              rx: 5.5 + Math.random() * 2.5,
-              ry: 1.45,
-              life: 1.25,
-            });
-          }
-
-          // طرطشة ميكروسكوبية دقيقة جداً (4 رذاذات صغيرة)
-          for (let s = 0; s < 4; s++) {
-            const ang = -Math.PI * (0.18 + Math.random() * 0.64);
-            const spd = 1.1 + Math.random() * 1.8;
-            splashes.push({
-              x: d.x,
-              y: impactY - 1,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              radius: 0.75 + Math.random() * 0.65,
-              life: 1,
-            });
-          }
-
-          drops.splice(i, 1);
-        }
-      }
-
-      // 4. رذاذ الارتطام الدقيق
-      for (let i = splashes.length - 1; i >= 0; i--) {
-        const sp = splashes[i];
-        sp.vy += 0.2;
-        sp.x += sp.vx;
-        sp.y += sp.vy;
-        sp.life -= 0.055;
-        if (sp.life <= 0) {
-          splashes.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.fillStyle = `rgba(165, 16, 28, ${sp.life * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
-
-  const triggerLetterBlood = (index: number) => {
-    const now = performance.now();
-    // فاصل زمني 650ms لكل حرف حتى تخرج قطرة نظيفة وواقعية بدون إغراق
-    if (now - (lastDripAtRef.current[index] || 0) >= 650) {
-      lastDripAtRef.current[index] = now;
-      spawnDropRef.current?.(index);
-    }
-  };
-
-  const handleLetterEnter = (index: number) => {
-    setHoveredIndex(index);
-    setWetLevels((prev) => {
-      const next = [...prev];
-      next[index] = 1;
-      return next;
-    });
-    triggerLetterBlood(index);
-  };
-
-  const handleLetterMove = (e: React.MouseEvent<HTMLSpanElement>, index: number) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setCursorTilt({ rx: -py * 12, ry: px * 14 });
-    triggerLetterBlood(index);
-  };
-
   return (
     <div
-      ref={containerRef}
       dir="ltr"
-      className="relative flex flex-col items-center justify-center select-none py-6 group mb-6 overflow-visible"
+      className="relative flex flex-col items-center justify-center select-none py-5 group mb-5"
     >
-      {/* Canvas فيزياء الدم اللزج 60fps */}
-      <canvas
-        ref={canvasRef}
-        className="pointer-events-none absolute inset-0 w-full h-full z-20"
-      />
-
-      {/* هالة خلفية دافئة ناعمة */}
+      {/* هالة خلفية دافئة وهادئة */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`h-28 w-88 rounded-full blur-3xl transition-all duration-500 ${
+          className={`h-28 w-80 rounded-full blur-3xl transition-all duration-500 ${
             hoveredIndex !== null
-              ? "bg-red-700/30 scale-110"
-              : "bg-[#f3dfc1]/[0.11] group-hover:bg-red-800/20"
+              ? "bg-red-600/28 scale-110"
+              : "bg-[#f3dfc1]/[0.11] group-hover:bg-red-700/18"
           }`}
         />
       </div>
 
-      {/* حروف ANARCHY الكريمية مع لمعة دم رطبة خفيفة عند الحافة السفلية */}
+      {/* حروف ANARCHY الكريمية مع حركة ارتفاع وتوهج راقية عند مرور الماوس */}
       <h1
-        onMouseLeave={() => {
-          setHoveredIndex(null);
-          setCursorTilt({ rx: 0, ry: 0 });
-        }}
+        onMouseLeave={() => setHoveredIndex(null)}
         className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-3 text-5xl sm:text-7xl md:text-8xl font-black tracking-tight"
       >
         {mainWord.map((char, index) => {
           const isHovered = hoveredIndex === index;
           const dist = hoveredIndex !== null ? Math.abs(index - hoveredIndex) : 99;
           const isNeighbor = dist === 1;
-          const wet = wetLevels[index] || 0;
 
-          // تدرج كريمي ملكي مع تشرب دموي واقعي في الحافة السفلية فقط
-          const creamStop = Math.max(58, Math.round(100 - wet * 36));
-          const dynamicFill =
-            wet > 0.02
-              ? `linear-gradient(180deg, #fff8eb 0%, #f3dfc1 44%, #dab888 ${creamStop}%, #9e111b 92%, #4a0408 100%)`
-              : "linear-gradient(180deg, #fff7e8 0%, #f3dfc1 42%, #dab888 78%, #b98d54 100%)";
-
-          const translateY = isHovered ? -11 : isNeighbor ? -4 : 0;
-          const scale = isHovered ? 1.13 : isNeighbor ? 1.04 : 1;
+          const translateY = isHovered ? -10 : isNeighbor ? -4 : 0;
+          const scale = isHovered ? 1.12 : isNeighbor ? 1.04 : 1;
 
           return (
             <span
               key={index}
-              ref={(el) => {
-                letterRefs.current[index] = el;
-              }}
-              onMouseEnter={() => handleLetterEnter(index)}
-              onMouseMove={(e) => handleLetterMove(e, index)}
+              onMouseEnter={() => setHoveredIndex(index)}
               style={{
-                backgroundImage: dynamicFill,
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                color: "transparent",
-                transform: isHovered
-                  ? `perspective(650px) rotateX(${cursorTilt.rx}deg) rotateY(${cursorTilt.ry}deg) translateY(${translateY}px) scale(${scale})`
-                  : `translateY(${translateY}px) scale(${scale})`,
+                transform: `translateY(${translateY}px) scale(${scale})`,
                 filter: isHovered
-                  ? "drop-shadow(0 10px 22px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 16px rgba(185, 28, 28, 0.65))"
-                  : "drop-shadow(0 6px 22px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 18px rgba(243, 223, 193, 0.26))",
+                  ? "drop-shadow(0 10px 22px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(239, 68, 68, 0.75))"
+                  : undefined,
               }}
-              className="relative inline-block cursor-pointer transition-[transform,filter] duration-200 ease-out will-change-transform"
+              className="anarchy-cream-letter relative inline-block cursor-pointer transition-all duration-200 ease-out will-change-transform"
             >
               {char}
             </span>
@@ -769,8 +295,8 @@ function AnarchyHeroTitle() {
         })}
       </h1>
 
-      {/* شريط FAMILY الذي تستقر عليه نقط الدم اللامعة */}
-      <div ref={dividerRef} className="relative z-10 mt-4 flex items-center gap-4">
+      {/* شريط FAMILY */}
+      <div className="relative z-10 mt-4 flex items-center gap-4">
         <span className="h-[1.5px] w-14 sm:w-24 bg-gradient-to-l from-red-500/80 via-[#f3dfc1]/65 to-transparent" />
         <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm md:text-base font-bold uppercase text-[#f3dfc1]">
           {subWord.map((char, idx) => (

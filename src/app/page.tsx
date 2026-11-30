@@ -6134,7 +6134,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           key={mKey}
                           className={`anarchy-glass rounded-[28px] p-5 border transition-all duration-300 ${
                             isPresent
-                              ? "border-[#f5efe6]/45 bg-gradient-to-br from-[#f5efe6]/[0.09] via-[#1c090d]/90 to-black/95 shadow-[0_10px_30px_rgba(245,239,230,0.09)]"
+                              ? "border-[#f5efe6]/50 bg-gradient-to-br from-[#f5efe6]/[0.1] via-[#1c090d]/90 to-black/95 shadow-[0_10px_30px_rgba(245,239,230,0.1)]"
                               : isAbsent
                               ? "border-red-500/55 bg-gradient-to-br from-red-950/35 via-[#1c090d]/90 to-black/95 shadow-[0_10px_30px_rgba(239,68,68,0.14)]"
                               : "border-[#f5efe6]/15 hover:border-[#f5efe6]/35"
@@ -6148,10 +6148,10 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                   <img
                                     src={member.avatar_url}
                                     alt={member.ic_name}
-                                    className="w-13 h-13 rounded-2xl object-cover border border-[#f5efe6]/25 shadow-md"
+                                    className="w-12 h-12 rounded-2xl object-cover border border-[#f5efe6]/25 shadow-md"
                                   />
                                 ) : (
-                                  <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-zinc-900 to-black border border-[#f5efe6]/20 flex items-center justify-center font-black text-base text-[#f5efe6]">
+                                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-zinc-900 to-black border border-[#f5efe6]/20 flex items-center justify-center font-black text-base text-[#f5efe6]">
                                     {(member.ic_name || "?").charAt(0).toUpperCase()}
                                   </div>
                                 )}
@@ -6358,9 +6358,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     })}
                   </div>
 
-                  {/* ========================================================= */}
-                  {/* التقرير والملخص اليومي المضغوط + أرشيف الأيام السابقة     */}
-                  {/* ========================================================= */}
+                  {/* التقرير والملخص اليومي المضغوط + أرشيف الأيام السابقة */}
                   {(() => {
                     const isTodaySelected = selectedAttendanceDate === todayAttendanceKey;
                     const isSelectedExpanded =
@@ -6420,7 +6418,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
                     return (
                       <div className="space-y-3">
-                        {/* بطاقة ملخص اليوم الحالي / المختار */}
                         <div className="anarchy-glass rounded-[26px] border border-[#f5efe6]/20 overflow-hidden">
                           <div
                             onClick={() => toggleDateCard(selectedAttendanceDate, isSelectedExpanded)}
@@ -6488,7 +6485,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               >
                                 <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[#f5efe6]/10 space-y-3.5">
                                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                    {/* قائمة الحضور */}
                                     <div className="rounded-2xl bg-black/50 border border-[#f5efe6]/20 p-3.5 space-y-2">
                                       <h4 className="text-xs font-black text-[#f5efe6] flex items-center gap-1.5">
                                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -6511,7 +6507,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                       )}
                                     </div>
 
-                                    {/* قائمة الغياب والأسباب */}
                                     <div className="rounded-2xl bg-black/50 border border-red-500/25 p-3.5 space-y-2">
                                       <h4 className="text-xs font-black text-red-400 flex items-center gap-1.5">
                                         <XCircle className="w-3.5 h-3.5" />
@@ -6538,7 +6533,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     </div>
                                   </div>
 
-                                  {/* الكشف الكامل الموحد القابل للطي */}
                                   <div className="rounded-2xl bg-black/45 border border-[#f5efe6]/15 overflow-hidden">
                                     <button
                                       type="button"
@@ -6593,7 +6587,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           </AnimatePresence>
                         </div>
 
-                        {/* أرشيف باقي الأيام السابقة */}
                         {archiveDays.length > 0 && (
                           <div className="space-y-2 pt-1">
                             <div className="flex items-center justify-between px-1">
@@ -6717,6 +6710,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 </div>
               );
             })()}
+
             {activeTab === "tickets" && (isFamilyMember || isAdmin) && (
               <div className="space-y-6">
                 {/* الهيدر */}

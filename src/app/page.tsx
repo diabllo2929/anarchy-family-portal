@@ -757,7 +757,26 @@ export default function AnarchyPortal() {
         }
       }
 
-      merged.sort((a: any, b: any) => { const oa = getRoleOrderFromRoles(getMemberRoles(a), Number(a.rank_order || 99)); const ob = getRoleOrderFromRoles(getMemberRoles(b), Number(b.rank_order || 99)); return oa !== ob ? oa - ob : String(a.ic_name || "").localeCompare(String(b.ic_name || "")); });
+      merged.sort((a: any, b: any) => {
+        const oa = getRoleOrderFromRoles(getMemberRoles(a), Number(a.rank_order || 99));
+        const ob = getRoleOrderFromRoles(getMemberRoles(b), Number(b.rank_order || 99));
+        if (oa !== ob) return oa - ob;
+        const nameCmp = String(a.ic_name || "").localeCompare(String(b.ic_name || ""));
+        if (nameCmp !== 0) return nameCmp;
+        return String(a.id || "").localeCompare(String(b.id || ""));
+      });
+
+      const fingerprint = (list: any[]) =>
+        list
+          .map(
+            (m) =>
+              `${m.id}|${m.ic_name}|${m.rank_name}|${m.rank_order}|${m.points}|${(m.roles_list || []).join(",")}|${m.avatar_url || ""}`
+          )
+          .join(";;");
+
+      if (prevMembers.length > 0 && fingerprint(prevMembers) === fingerprint(merged)) {
+        return prevMembers;
+      }
       return merged as Member[];
     });
   };
@@ -1346,15 +1365,31 @@ const TAB_ORDER: TabType[] = [
       ]);
 
       const allMembers = membersData || [];
-      setMembers(allMembers);
 
       const me =
         allMembers.find(
           (m: any) =>
             m.user_id === user.id ||
-            m.email.toLowerCase() === (user.email || "").toLowerCase()
+            (m.email && m.email.toLowerCase() === (user.email || "").toLowerCase())
         ) || null;
-      setCurrentMember(me);
+
+      setMembers((prev) => (prev.length === 0 ? allMembers : prev));
+
+      if (me) {
+        setCurrentMember((prev: Member | null) =>
+          prev
+            ? {
+                ...prev,
+                id: me.id,
+                points: me.points,
+                tasks_completed_count: me.tasks_completed_count,
+                roles_list: me.roles_list || prev.roles_list,
+                rank_name: me.rank_name || prev.rank_name,
+                rank_order: me.rank_order ?? prev.rank_order,
+              }
+            : me
+        );
+      }
 
       if (me?.discord_username) {
         setAppDiscord((prev) => prev || me.discord_username || "");

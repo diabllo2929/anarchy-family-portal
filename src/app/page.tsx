@@ -2188,90 +2188,96 @@ const activeShopMember = useMemo(() => {
       );
       await applyLiveDiscordMembers(nextMembersList);
 
-      if (item.id === "remove_warn") {
-        const oldestWarn = dbActiveWarns[0];
-        const { error: delWarnErr } = await supabase
-          .from("member_warns")
-          .delete()
-          .eq("id", oldestWarn.id);
+      const sendStoreChannelOrder = async () => {
+          try {
+            await fetch("/api/discord-store", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                itemId: item.id,
+                itemCode: item.code,
+                itemTitle: item.title,
+                itemSubtitle: item.subtitle,
+                itemBadge: item.badge,
+                category: item.category,
+                cost: item.cost,
+                instant: Boolean(item.instant),
+                memberIcName: dbMember.ic_name,
+                memberDiscordId: dbMember.discord_id || "",
+                memberDiscordUsername: dbMember.discord_username || "",
+                memberRank: dbMember.rank_name || "Gang",
+                memberAvatarUrl: dbMember.avatar_url || "",
+                previousPoints: livePoints,
+                remainingPoints: updatedPoints,
+              }),
+            });
+          } catch {}
+        };
 
-        if (delWarnErr) {
-          pushTacticalToast("تعذر إزالة الـ Warn: " + delWarnErr.message, "error");
-          return;
-        }
+        if (item.id === "remove_warn") {
+          const oldestWarn = dbActiveWarns[0];
+          const { error: delWarnErr } = await supabase
+            .from("member_warns")
+            .delete()
+            .eq("id", oldestWarn.id);
 
-        const remainingAll = warns.filter((w) => w.id !== oldestWarn.id);
-        const memberRemaining = remainingAll
-          .filter((w) => w.member_id === dbMember.id)
-          .sort(
-            (a, b) =>
-              new Date(a.created_at || 0).getTime() -
-              new Date(b.created_at || 0).getTime()
-          );
-
-        for (let i = 0; i < memberRemaining.length; i++) {
-          const expectedNum = i + 1;
-          if (Number(memberRemaining[i].warn_number) !== expectedNum) {
-            memberRemaining[i] = { ...memberRemaining[i], warn_number: expectedNum };
-            await supabase
-              .from("member_warns")
-              .update({ warn_number: expectedNum })
-              .eq("id", memberRemaining[i].id);
+          if (delWarnErr) {
+            pushTacticalToast("تعذر إزالة الـ Warn: " + delWarnErr.message, "error");
+            return;
           }
+
+          const remainingAll = warns.filter((w) => w.id !== oldestWarn.id);
+          const memberRemaining = remainingAll
+            .filter((w) => w.member_id === dbMember.id)
+            .sort(
+              (a, b) =>
+                new Date(a.created_at || 0).getTime() -
+                new Date(b.created_at || 0).getTime()
+            );
+
+          for (let i = 0; i < memberRemaining.length; i++) {
+            const expectedNum = i + 1;
+            if (Number(memberRemaining[i].warn_number) !== expectedNum) {
+              memberRemaining[i] = { ...memberRemaining[i], warn_number: expectedNum };
+              await supabase
+                .from("member_warns")
+                .update({ warn_number: expectedNum })
+                .eq("id", memberRemaining[i].id);
+            }
+          }
+
+          const renumberedMap = new Map(memberRemaining.map((w) => [w.id, w]));
+          setWarns(remainingAll.map((w) => renumberedMap.get(w.id) || w));
+
+          if (dbMember.discord_id) {
+            void fetch("/api/sync-discord-roles", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "warn",
+                discordId: dbMember.discord_id,
+                warnCount: memberRemaining.length,
+              }),
+            }).catch(() => {});
+          }
+
+          await sendStoreChannelOrder();
+
+          pushTacticalToast(
+            `تم شراء "${item.title}" بنجاح! اتخصم ${item.cost} نقط واتشال منك الـ Warn ووصل الطلب لتشنال الستور.`,
+            "success",
+            "تمت عملية الشراء ✓"
+          );
+        } else {
+          await sendStoreChannelOrder();
+
+          pushTacticalToast(
+            `تم شراء "${item.title}" بنجاح! اتخصم ${item.cost} نقط ووصل طلبك لتشنال الستور لتسليمك فوراً.`,
+            "success",
+            "تمت عملية الشراء ✓"
+          );
         }
-
-        const renumberedMap = new Map(memberRemaining.map((w) => [w.id, w]));
-        setWarns(remainingAll.map((w) => renumberedMap.get(w.id) || w));
-
-        await sendDiscordEvent({
-          category: "warn_sync",
-          title: "🛒 شراء إزالة Warn من المتجر",
-          color: 0xf59e0b,
-          targetDiscordId: dbMember.discord_id,
-          targetDiscordUsername: dbMember.discord_username,
-          targetIcName: dbMember.ic_name,
-          warnNumber: memberRemaining.length,
-          fields: [
-            { name: "العضو", value: dbMember.ic_name, inline: true },
-            { name: "التكلفة", value: `${item.cost} نقطة`, inline: true },
-            { name: "الرصيد المتبقي", value: `${updatedPoints} نقطة`, inline: true },
-          ],
-        });
-
-        pushTacticalToast(
-          `تم شراء "${item.title}" بنجاح! اتخصم ${item.cost} نقط واتشال منك الـ Warn وتحدث رولك في الديسكورد.`,
-          "success",
-          "تمت عملية الشراء ✓"
-        );
-      } else {
-        await sendDiscordEvent({
-          title: `🛒 طلب جديد من متجر النقاط • ${item.title}`,
-          description: `قام **${dbMember.ic_name}** باستبدال نقاطه للحصول على مكافأة من متجر العيلة.`,
-          color: 0x10b981,
-          fields: [
-            {
-              name: "العضو",
-              value: dbMember.discord_id
-                ? `<@${dbMember.discord_id}> (${dbMember.ic_name})`
-                : dbMember.ic_name,
-              inline: true,
-            },
-            { name: "العنصر المطلوب", value: item.title, inline: true },
-            {
-              name: "الخصم / المتبقي",
-              value: `-${item.cost} نقطة (المتبقي: ${updatedPoints})`,
-              inline: true,
-            },
-          ],
-        });
-
-        pushTacticalToast(
-          `تم شراء "${item.title}" بنجاح! اتخصم ${item.cost} نقط ووصل إشعار للإدارة لتسليمك فوراً.`,
-          "success",
-          "تمت عملية الشراء ✓"
-        );
-      }
-    } finally {
+      } finally {
       setBuyingShopItemId(null);
     }
   };

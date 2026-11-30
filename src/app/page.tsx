@@ -1474,6 +1474,52 @@ const TAB_ORDER: TabType[] = [
     return () => clearInterval(interval);
   }, [fetchDiscordPresence]);
 
+  // مزامنة لحظية (Realtime WebSocket) لكل التغييرات عند كل المتصلين بدون Refresh
+  useEffect(() => {
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const triggerLiveSync = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchAllData();
+      }, 350);
+    };
+
+    const channel = supabase
+      .channel("anarchy-global-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public" },
+        () => {
+          triggerLiveSync();
+        }
+      )
+      .subscribe();
+
+    const handleVisibilitySync = () => {
+      if (document.visibilityState === "visible") {
+        triggerLiveSync();
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilitySync);
+    document.addEventListener("visibilitychange", handleVisibilitySync);
+
+    const backupSync = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchAllData();
+      }
+    }, 15000);
+
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      clearInterval(backupSync);
+      window.removeEventListener("focus", handleVisibilitySync);
+      document.removeEventListener("visibilitychange", handleVisibilitySync);
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const isMemberOnlineDiscord = (m: Member) => {
     if (!onlineDiscordUsers.length) return false;
     const uname = (m.discord_username || "").toLowerCase().trim();

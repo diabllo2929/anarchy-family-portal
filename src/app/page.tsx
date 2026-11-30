@@ -1510,22 +1510,94 @@ const TAB_ORDER: TabType[] = [
                 resolvedSelf = (await ensureMemberInDb(tempSelf)) || tempSelf;
               }
               if (resolvedSelf) {
-                setCurrentMember(resolvedSelf);
+                const liveDiscordId = String(perms.resolvedDiscordId || resolvedSelf.discord_id || dId || "").trim() || null;
+                const liveDisplayName = perms.displayName || resolvedSelf.ic_name;
+                const liveUsername = perms.discordUsername || resolvedSelf.discord_username;
+                const liveAvatar = perms.discordAvatar || resolvedSelf.avatar_url;
+
+                const baseRoles = getMemberRoles(resolvedSelf).filter(
+                  (r) => r !== "Dev" && r !== "Gang" && r !== "زائر"
+                );
+                const mergedSelfRoles = Array.from(
+                  new Set([
+                    ...(perms.isDev ? ["Dev"] : []),
+                    ...(perms.isGang && !perms.isDev ? ["Gang"] : []),
+                    ...baseRoles,
+                  ])
+                );
+                const finalSelfRoles =
+                  mergedSelfRoles.length > 0 ? mergedSelfRoles : getMemberRoles(resolvedSelf);
+                const finalSelfOrder = getRoleOrderFromRoles(
+                  finalSelfRoles,
+                  perms.isDev ? 3 : perms.isGang ? 6 : Number(resolvedSelf.rank_order || 99)
+                );
+                const finalSelfRankName =
+                  AVAILABLE_ROLES.find((r) => r.order === finalSelfOrder)?.label ||
+                  resolvedSelf.rank_name ||
+                  (perms.isDev ? "Dev" : perms.isGang ? "Gang" : "زائر");
+
+                const normalizedSelf: Member = {
+                  ...resolvedSelf,
+                  ic_name: liveDisplayName,
+                  discord_username: liveUsername,
+                  discord_id: liveDiscordId,
+                  avatar_url: liveAvatar,
+                  roles_list: finalSelfRoles,
+                  rank_name: finalSelfRankName,
+                  rank_order: finalSelfOrder,
+                };
+
+                // تحديث الصف القديم في قاعدة البيانات مرة واحدة لو اسمه أو يوزر الديسكورد فيه قديم
+                if (
+                  !String(resolvedSelf.id).startsWith("discord-") &&
+                  (resolvedSelf.ic_name !== liveDisplayName ||
+                    resolvedSelf.discord_username !== liveUsername ||
+                    (liveDiscordId && resolvedSelf.discord_id !== liveDiscordId))
+                ) {
+                  void supabase
+                    .from("members")
+                    .update({
+                      ic_name: liveDisplayName,
+                      discord_username: liveUsername,
+                      discord_id: liveDiscordId,
+                      avatar_url: liveAvatar,
+                      roles_list: finalSelfRoles,
+                      rank_name: finalSelfRankName,
+                      rank_order: finalSelfOrder,
+                    })
+                    .eq("id", resolvedSelf.id);
+                }
+
+                setCurrentMember(normalizedSelf);
                 setMembers((prev: Member[]) => {
-                  const exists = prev.some(
+                  const matchIdx = prev.findIndex(
                     (item: Member) =>
-                      item.id === resolvedSelf!.id ||
-                      (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
+                      item.id === normalizedSelf.id ||
+                      (normalizedSelf.discord_id && item.discord_id === normalizedSelf.discord_id)
                   );
-                  if (exists) {
-                    return prev.map((item) =>
-                      item.id === resolvedSelf!.id ||
-                      (resolvedSelf!.discord_id && item.discord_id === resolvedSelf!.discord_id)
-                        ? resolvedSelf!
-                        : item
-                    );
+                  if (matchIdx >= 0) {
+                    const existing = prev[matchIdx];
+                    const nextSelf = {
+                      ...existing,
+                      ...normalizedSelf,
+                      ic_name: existing.ic_name || normalizedSelf.ic_name,
+                      discord_username: existing.discord_username || normalizedSelf.discord_username,
+                      avatar_url: existing.avatar_url || normalizedSelf.avatar_url,
+                    };
+                    if (
+                      existing.id === nextSelf.id &&
+                      existing.ic_name === nextSelf.ic_name &&
+                      existing.discord_username === nextSelf.discord_username &&
+                      existing.rank_order === nextSelf.rank_order &&
+                      JSON.stringify(existing.roles_list || []) === JSON.stringify(nextSelf.roles_list || [])
+                    ) {
+                      return prev;
+                    }
+                    const copy = [...prev];
+                    copy[matchIdx] = nextSelf;
+                    return copy;
                   }
-                  return [...prev, resolvedSelf!];
+                  return [...prev, normalizedSelf];
                 });
               }
               setActiveTab((prev) => {
@@ -3394,16 +3466,30 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     router.push("/login");
   };
 
-  const familyMembersOnly = useMemo(
-    () =>
-      members
-        .filter((m) => {
-          const rList = getMemberRoles(m);
-          return m.rank_order < 90 && !(rList.length === 1 && rList[0] === "زائر");
-        })
-        .sort((a, b) => { const oa = getRoleOrderFromRoles(getMemberRoles(a), Number(a.rank_order || 99)); const ob = getRoleOrderFromRoles(getMemberRoles(b), Number(b.rank_order || 99)); return oa !== ob ? oa - ob : String(a.ic_name || "").localeCompare(String(b.ic_name || "")); }),
-    [members]
-  );
+  const familyMembersOnly = useMemo(() => {
+    const seenKeys = new Set<string>();
+    return members
+      .filter((m) => {
+        const rList = getMemberRoles(m);
+        if (!(m.rank_order < 90 && !(rList.length === 1 && rList[0] === "زائر"))) return false;
+        const uniqueKey = m.discord_id
+          ? `d:${m.discord_id}`
+          : m.discord_username
+          ? `u:${String(m.discord_username).toLowerCase()}`
+          : `id:${m.id}`;
+        if (seenKeys.has(uniqueKey)) return false;
+        seenKeys.add(uniqueKey);
+        return true;
+      })
+      .sort((a, b) => {
+        const oa = getRoleOrderFromRoles(getMemberRoles(a), Number(a.rank_order || 99));
+        const ob = getRoleOrderFromRoles(getMemberRoles(b), Number(b.rank_order || 99));
+        if (oa !== ob) return oa - ob;
+        const nameCmp = String(a.ic_name || "").localeCompare(String(b.ic_name || ""));
+        if (nameCmp !== 0) return nameCmp;
+        return String(a.discord_id || a.id).localeCompare(String(b.discord_id || b.id));
+      });
+  }, [members]);
 
   const visitorMembersOnly = useMemo(
     () =>

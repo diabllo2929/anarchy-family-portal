@@ -935,7 +935,7 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [sendingAnn, setSendingAnn] = useState(false);
 
   // صورة الخلفية الديناميكية
-  const [siteBgUrl, setSiteBgUrl] = useState<string>("/bg-anarchy.jpg");
+  const [siteBgUrl, setSiteBgUrl] = useState<string>("/bg-anarchy.png");
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [uploadingBg, setUploadingBg] = useState(false);
 
@@ -1325,7 +1325,8 @@ const TAB_ORDER: TabType[] = [
       setRulesTitle(sMap["rules"]?.title || "قوانين عائلة ANARCHY");
       setRulesContent(sMap["rules"]?.content || "");
       if (sMap["site_bg"]?.content) {
-        setSiteBgUrl(sMap["site_bg"].content);
+        const savedBg = String(sMap["site_bg"].content).trim();
+        setSiteBgUrl(savedBg.endsWith("/bg-anarchy.jpg") ? "/bg-anarchy.png" : savedBg);
       }
       if (sMap["alert_level"]) {
         const savedMode = (sMap["alert_level"].title as AlertModeType) || "farm";
@@ -2892,7 +2893,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
           videoThumbUrl.trim() ||
           finalImageUrl ||
           extractVideoThumbnail(videoUrl.trim()) ||
-          "/bg-anarchy.jpg";
+          "/bg-anarchy.png";
         finalImageUrl = `${autoThumb}#video=${encodeURIComponent(videoUrl.trim())}`;
       }
 
@@ -3414,8 +3415,12 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       <img
         src={siteBgUrl}
         alt=""
-        onError={(e) => {
-          (e.currentTarget as HTMLImageElement).style.display = "none";
+        fetchPriority="high"
+        decoding="async"
+        onError={() => {
+          if (siteBgUrl !== "/bg-anarchy.png") {
+            setSiteBgUrl("/bg-anarchy.png");
+          }
         }}
         className="fixed inset-0 w-full h-full object-cover object-center z-0 pointer-events-none opacity-90"
       />
@@ -4708,7 +4713,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               className="relative aspect-video bg-black overflow-hidden cursor-pointer"
                             >
                               <img
-                                src={displayThumb || "/bg-anarchy.jpg"}
+                                src={displayThumb || "/bg-anarchy.png"}
                                 alt={photo.title || "Anarchy"}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               />

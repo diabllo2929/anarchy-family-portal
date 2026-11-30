@@ -91,6 +91,7 @@ type TabType =
   | "tickets"
   | "vault"
   | "weapons"
+  | "attendance"
   | "admin";
 
 type AdminSubTab =
@@ -152,6 +153,7 @@ const AVAILABLE_ROLES: { label: string; order: number; isAdminRole?: boolean }[]
   { label: "Leader", order: 4, isAdminRole: true },
   { label: "Manager", order: 5, isAdminRole: true },
   { label: "Gang", order: 6 },
+  { label: "Attendance Manager", order: 6 },
   { label: "Streamer", order: 7 },
   { label: "زائر", order: 99 },
 ];
@@ -936,6 +938,22 @@ const [tickets, setTickets] = useState<any[]>([]);
 
   // صورة الخلفية الديناميكية
   const [siteBgUrl, setSiteBgUrl] = useState<string>("/bg-anarchy.png");
+
+  // نظام الحضور والغياب اليومي (يتجدد التاريخ تلقائياً كل يوم)
+  const getTodayCairoKey = () => {
+    try {
+      return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  };
+  const [todayAttendanceKey, setTodayAttendanceKey] = useState<string>(() => getTodayCairoKey());
+  const [selectedAttendanceDate, setSelectedAttendanceDate] = useState<string>(() => getTodayCairoKey());
+  const [attendanceSearch, setAttendanceSearch] = useState<string>("");
+  const [attendanceFilter, setAttendanceFilter] = useState<"all" | "present" | "absent" | "unmarked">("all");
+  const [absentDraftMemberId, setAbsentDraftMemberId] = useState<string | null>(null);
+  const [absentReasonInput, setAbsentReasonInput] = useState<string>("");
+  const [savingAttendanceId, setSavingAttendanceId] = useState<string | null>(null);
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [uploadingBg, setUploadingBg] = useState(false);
 
@@ -1065,6 +1083,13 @@ const [tickets, setTickets] = useState<any[]>([]);
           className:
             "bg-gradient-to-r from-zinc-800/95 to-stone-900/95 text-[#f5efe6] border border-[#f5efe6]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]",
         };
+      case "attendance manager":
+        return {
+          order: 6,
+          symbol: "\u2713",
+          className:
+            "bg-gradient-to-r from-teal-500/25 via-emerald-500/20 to-cyan-600/25 text-teal-300 border border-teal-400/60 shadow-[0_0_12px_rgba(20,184,166,0.28)]",
+        };
       case "streamer":
         return {
           order: 7,
@@ -1169,17 +1194,38 @@ const TAB_ORDER: TabType[] = [
       ["Boss", "Co-Boss", "Dev", "Leader", "Manager"].includes(r)
     );
 
+  const isAttendanceManager = currentMemberRoles.some(
+    (r: string) => String(r).trim().toLowerCase() === "attendance manager"
+  );
+  const canManageAttendance = isDevOnly || isAttendanceManager;
+
   const isFamilyMember =
     isAdmin ||
-    liveDiscordPerms.isGang || currentMemberRoles.some((r: string) => ["Boss", "Co-Boss", "Dev", "Leader", "Manager", "Gang", "Streamer"].includes(r)) ||
+    isAttendanceManager ||
+    liveDiscordPerms.isGang || currentMemberRoles.some((r: string) => ["Boss", "Co-Boss", "Dev", "Leader", "Manager", "Gang", "Attendance Manager", "Streamer"].includes(r)) ||
     (currentMember !== null &&
       Number(currentMember.rank_order) < 90 &&
       !(currentMemberRoles.length === 1 && currentMemberRoles[0] === "زائر"));
 
+  // تجديد تاريخ الحضور تلقائياً عند دخول يوم جديد
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const latestKey = getTodayCairoKey();
+      setTodayAttendanceKey((prevToday) => {
+        if (prevToday !== latestKey) {
+          setSelectedAttendanceDate((prevSel) => (prevSel === prevToday ? latestKey : prevSel));
+          return latestKey;
+        }
+        return prevToday;
+      });
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   const canUploadGalleryMedia =
     isAdmin || isFamilyMember || currentMemberRoles.includes("Gang");
 
-  const showLockedNotice = (tabLabel: string, scope: "admin" | "family" = "admin") => {
+  const showLockedNotice = (tabLabel: string, scope: "admin" | "family" | "attendance" = "admin") => { if (scope === "attendance") { pushTacticalToast("هذا القسم مخصص فقط لـ Dev ومسؤول الحضور (Attendance Manager).", "warn", "قسم مقفول"); return; }
     const msg =
       scope === "family"
         ? `قسم "${tabLabel}" مقفول 🔒 — متاح لأعضاء العيلة (Gang) والقيادة فقط`
@@ -3264,7 +3310,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
           body: JSON.stringify({
             action: "push",
             discordId: dbTarget.discord_id,
-            rolesList: finalRoles,
+            rolesList: finalRoles.filter((r) => r.toLowerCase() !== "attendance manager"),
           }),
         });
       } catch {}
@@ -3399,6 +3445,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     icon: any;
     familyOnly?: boolean;
     adminOnly?: boolean;
+    attendanceOnly?: boolean;
   }[] = [
     { id: "home", label: "الرئيسية", icon: Home },
     { id: "apply", label: "التقديم", icon: UserPlus },
@@ -3408,6 +3455,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     { id: "shop", label: "المتجر", icon: ShoppingBag, familyOnly: true },
     { id: "vault", label: "الخزنة", icon: Vault, adminOnly: true },
     { id: "weapons", label: "لوج السلاح", icon: Crosshair, adminOnly: true },
+    { id: "attendance", label: "الحضور", icon: UserCheck, attendanceOnly: true },
     { id: "tickets", label: "التيكت", icon: Ticket, familyOnly: true },
     { id: "rules", label: "القوانين", icon: Scale },
     { id: "gallery", label: "المعرض", icon: ImageIcon },
@@ -3415,13 +3463,14 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     { id: "about", label: "عن العيلة", icon: BookOpen },
   ];
 
-  const visibleNavItems = navItems.map((item) => {
+  const visibleNavItems = navItems.map((item: any) => {
+    const lockedForAttendance = Boolean(item.attendanceOnly && !canManageAttendance);
     const lockedForAdmin = Boolean(item.adminOnly && !isAdmin);
     const lockedForFamily = Boolean(item.familyOnly && !isFamilyMember && !isAdmin);
     return {
       ...item,
-      isLocked: lockedForAdmin || lockedForFamily,
-      lockScope: (lockedForAdmin ? "admin" : "family") as "admin" | "family",
+      isLocked: lockedForAttendance || lockedForAdmin || lockedForFamily,
+      lockScope: (lockedForAttendance ? "attendance" : lockedForAdmin ? "admin" : "family") as "admin" | "family" | "attendance",
     };
   });
 
@@ -3453,6 +3502,122 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
   const selectedLogMemberObj = familyMembersOnly.find(
     (m) => m.ic_name.toLowerCase() === newLogMember.trim().toLowerCase()
   );
+
+  const getMemberAttendanceKey = (m: Member) => String(m.discord_id || m.id);
+
+  const activeAttendancePayload = useMemo(() => {
+    const settingRow = settingsMap[`attendance_${selectedAttendanceDate}`];
+    if (!settingRow?.content) {
+      return {
+        date: selectedAttendanceDate,
+        updatedAt: null as string | null,
+        records: {} as Record<
+          string,
+          {
+            status: "present" | "absent";
+            reason?: string;
+            memberName: string;
+            discordUsername?: string;
+            markedBy: string;
+            updatedAt: string;
+          }
+        >,
+      };
+    }
+    try {
+      const parsed = JSON.parse(settingRow.content);
+      return {
+        date: parsed.date || selectedAttendanceDate,
+        updatedAt: parsed.updatedAt || settingRow.updated_at || null,
+        records: parsed.records || {},
+      };
+    } catch {
+      return { date: selectedAttendanceDate, updatedAt: null, records: {} };
+    }
+  }, [settingsMap, selectedAttendanceDate]);
+
+  const handleSaveMemberAttendance = async (
+    member: Member,
+    status: "present" | "absent",
+    reasonText?: string
+  ) => {
+    if (!canManageAttendance) return;
+    const cleanReason = (reasonText || "").trim();
+    if (status === "absent" && !cleanReason) {
+      pushTacticalToast("خانة سبب الغياب إجبارية! اكتب سبب عدم حضور الشخص أولاً.", "error", "سبب الغياب مطلوب");
+      return;
+    }
+
+    const mKey = getMemberAttendanceKey(member);
+    setSavingAttendanceId(mKey);
+    try {
+      const actorName =
+        currentMember?.ic_name ||
+        currentMember?.discord_username ||
+        currentUserEmail ||
+        "Attendance Manager";
+      const nowIso = new Date().toISOString();
+
+      const nextRecords = {
+        ...activeAttendancePayload.records,
+        [mKey]: {
+          status,
+          ...(status === "absent" ? { reason: cleanReason } : {}),
+          memberName: member.ic_name || member.discord_username || "عضو",
+          discordUsername: member.discord_username || "",
+          markedBy: actorName,
+          updatedAt: nowIso,
+        },
+      };
+
+      const nextPayload = {
+        date: selectedAttendanceDate,
+        updatedAt: nowIso,
+        records: nextRecords,
+      };
+
+      const settingKey = `attendance_${selectedAttendanceDate}`;
+      const settingTitle = `سجل الحضور اليومي — ${selectedAttendanceDate}`;
+      const serialized = JSON.stringify(nextPayload);
+
+      const { error } = await supabase.from("family_settings").upsert({
+        key: settingKey,
+        title: settingTitle,
+        content: serialized,
+        updated_at: nowIso,
+      });
+
+      if (error) {
+        pushTacticalToast("تعذر حفظ الحالة: " + error.message, "error");
+        return;
+      }
+
+      setSettingsMap((prev) => ({
+        ...prev,
+        [settingKey]: {
+          ...(prev[settingKey] || {}),
+          key: settingKey,
+          title: settingTitle,
+          content: serialized,
+          updated_at: nowIso,
+        },
+      }));
+
+      if (status === "absent") {
+        setAbsentDraftMemberId(null);
+        setAbsentReasonInput("");
+        pushTacticalToast(`تم تسجيل غياب (${member.ic_name}) مع السبب.`, "warn");
+      } else {
+        if (absentDraftMemberId === mKey) {
+          setAbsentDraftMemberId(null);
+          setAbsentReasonInput("");
+        }
+        pushTacticalToast(`تم تسجيل حضور (${member.ic_name}) ✓`);
+      }
+    } finally {
+      setSavingAttendanceId(null);
+    }
+  };
 
   return (
     <div dir="rtl" className="min-h-screen text-[#f5efe6] relative overflow-x-clip">
@@ -3798,6 +3963,16 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 underline: "via-orange-400",
                 activeBg:
                   "from-orange-500 via-red-600 to-red-900 border-orange-300/60 shadow-[0_6px_22px_rgba(234,88,12,0.5)]",
+                activeText: "text-white",
+              },
+              attendance: {
+                chip: "bg-teal-500/20 text-teal-300",
+                hoverBg: "hover:bg-teal-950/40",
+                hoverBorder: "hover:border-teal-400/40",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(20,184,166,0.28)]",
+                underline: "via-teal-300",
+                activeBg:
+                  "from-teal-400 via-emerald-600 to-teal-900 border-teal-200/60 shadow-[0_6px_22px_rgba(20,184,166,0.45)]",
                 activeText: "text-white",
               },
               tickets: {
@@ -5628,6 +5803,551 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             {/* ============================================================= */}
             {/* 8A-2. قسم التيكتات (SYNDICATE TICKETS - للجانج والديف)         */}
             {/* ============================================================= */}
+            {/* ============================================================= */}
+            {/* قسم الحضور والغياب اليومي (مخصص لـ Dev و Attendance Manager فقط) */}
+            {/* ============================================================= */}
+            {activeTab === "attendance" && canManageAttendance && (() => {
+              const recordsMap = activeAttendancePayload.records;
+              const formattedArabicDate = (() => {
+                try {
+                  const [y, m, d] = selectedAttendanceDate.split("-").map(Number);
+                  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
+                  return dt.toLocaleDateString("ar-EG", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    timeZone: "Africa/Cairo",
+                  });
+                } catch {
+                  return selectedAttendanceDate;
+                }
+              })();
+
+              const presentMembers = familyMembersOnly.filter(
+                (m) => recordsMap[getMemberAttendanceKey(m)]?.status === "present"
+              );
+              const absentMembers = familyMembersOnly.filter(
+                (m) => recordsMap[getMemberAttendanceKey(m)]?.status === "absent"
+              );
+              const unmarkedMembers = familyMembersOnly.filter(
+                (m) => !recordsMap[getMemberAttendanceKey(m)]
+              );
+
+              const filteredAttendanceMembers = familyMembersOnly.filter((m) => {
+                const rec = recordsMap[getMemberAttendanceKey(m)];
+                if (attendanceFilter === "present" && rec?.status !== "present") return false;
+                if (attendanceFilter === "absent" && rec?.status !== "absent") return false;
+                if (attendanceFilter === "unmarked" && rec) return false;
+
+                const q = attendanceSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  String(m.ic_name || "").toLowerCase().includes(q) ||
+                  String(m.discord_username || "").toLowerCase().includes(q)
+                );
+              });
+
+              const handleCopyDailyReport = () => {
+                const lines: string[] = [
+                  `📋 تقرير حضور وغياب عيلة ANARCHY`,
+                  `📅 التاريخ: ${formattedArabicDate} (${selectedAttendanceDate})`,
+                  `✅ الحضور (${presentMembers.length}) | ❌ الغياب (${absentMembers.length}) | ⏳ لم يُسجل (${unmarkedMembers.length})`,
+                  ``,
+                  `✅ قائمة الحضور:`,
+                  ...(presentMembers.length > 0
+                    ? presentMembers.map((m, idx) => `${idx + 1}. ${m.ic_name}`)
+                    : ["لا يوجد حضور مسجل بعد"]),
+                  ``,
+                  `❌ قائمة الغياب والأسباب:`,
+                  ...(absentMembers.length > 0
+                    ? absentMembers.map((m, idx) => {
+                        const r = recordsMap[getMemberAttendanceKey(m)]?.reason || "بدون سبب";
+                        return `${idx + 1}. ${m.ic_name} — السبب: ${r}`;
+                      })
+                    : ["لا يوجد غياب مسجل"]),
+                ];
+                navigator.clipboard.writeText(lines.join("\n"));
+                pushTacticalToast("تم نسخ التقرير اليومي للحضور والغياب بنجاح!");
+              };
+
+              return (
+                <div className="space-y-6">
+                  {/* هيدر القسم مع التاريخ المتجدد تلقائياً */}
+                  <div className="anarchy-glass rounded-[34px] p-7 sm:p-9 relative overflow-hidden border border-teal-500/25">
+                    <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-teal-500/15 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-red-600/15 blur-3xl" />
+
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                      <div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/40 mb-2.5">
+                          <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
+                          <span className="text-[10px] font-black text-teal-300 tracking-[0.22em] uppercase">
+                            ATTENDANCE CONTROL • AUTO DAILY RESET
+                          </span>
+                        </div>
+                        <h2 className="text-2xl sm:text-4xl font-black text-white flex items-center gap-3">
+                          <UserCheck className="w-8 h-8 text-teal-400" />
+                          <span>تسجيل الحضور والغياب اليومي</span>
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#e6dccb]/75 mt-1.5">
+                          تسجيل حضور وغياب أعضاء العيلة يومياً مع إلزامية كتابة سبب الغياب وتجديد التاريخ تلقائياً كل يوم
+                        </p>
+                      </div>
+
+                      {/* بطاقة تاريخ اليوم المتجدد تلقائياً */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-black/75 border border-teal-400/35 rounded-2xl p-4 shadow-[0_0_28px_rgba(20,184,166,0.14)] shrink-0">
+                        <div className="text-right">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-black text-teal-300 uppercase tracking-wider">
+                              {selectedAttendanceDate === todayAttendanceKey
+                                ? "تاريخ اليوم (يتجدد تلقائياً)"
+                                : "سجل يوم سابق"}
+                            </span>
+                            {selectedAttendanceDate === todayAttendanceKey && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-black text-emerald-300">
+                                LIVE TODAY
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-base sm:text-lg font-black text-white mt-0.5">
+                            {formattedArabicDate}
+                          </div>
+                          <div dir="ltr" className="text-[11px] font-mono text-zinc-400 text-right">
+                            {selectedAttendanceDate}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2 sm:pt-0 sm:pr-3 border-t sm:border-t-0 sm:border-r border-white/10">
+                          <input
+                            type="date"
+                            value={selectedAttendanceDate}
+                            max={todayAttendanceKey}
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                setSelectedAttendanceDate(e.target.value);
+                                setAbsentDraftMemberId(null);
+                                setAbsentReasonInput("");
+                              }
+                            }}
+                            className="bg-zinc-900 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-teal-400"
+                          />
+                          {selectedAttendanceDate !== todayAttendanceKey && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAttendanceDate(todayAttendanceKey);
+                                setAbsentDraftMemberId(null);
+                              }}
+                              className="px-3 py-2 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-200 text-xs font-black hover:bg-teal-500/30 cursor-pointer"
+                            >
+                              اليوم
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* شريط البحث والفلترة السريعة */}
+                  <div className="anarchy-glass rounded-[26px] p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border border-white/12">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={attendanceSearch}
+                        onChange={(e) => setAttendanceSearch(e.target.value)}
+                        placeholder="ابحث باسم العضو أو يوزر الديسكورد..."
+                        className="w-full bg-black/65 border border-white/15 focus:border-teal-400 rounded-xl pr-10 pl-4 py-2.5 text-xs text-white outline-none"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { id: "all", label: `الكل (${familyMembersOnly.length})` },
+                        { id: "present", label: `الحضور (${presentMembers.length})` },
+                        { id: "absent", label: `الغياب (${absentMembers.length})` },
+                        { id: "unmarked", label: `لم يُسجل (${unmarkedMembers.length})` },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setAttendanceFilter(tab.id as any)}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                            attendanceFilter === tab.id
+                              ? "btn-cream-ivory"
+                              : "bg-black/55 border border-white/10 text-zinc-300 hover:text-white"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* قائمة الأعضاء مع أزرار حضور / غياب وخانة السبب الإجبارية */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredAttendanceMembers.map((member) => {
+                      const mKey = getMemberAttendanceKey(member);
+                      const rec = recordsMap[mKey];
+                      const isPresent = rec?.status === "present";
+                      const isAbsent = rec?.status === "absent";
+                      const isDraftingAbsent = absentDraftMemberId === mKey;
+                      const isSavingThis = savingAttendanceId === mKey;
+                      const online = isMemberOnlineDiscord(member);
+
+                      return (
+                        <div
+                          key={mKey}
+                          className={`anarchy-glass rounded-[26px] p-5 border transition-all ${
+                            isPresent
+                              ? "border-emerald-500/45 bg-gradient-to-br from-emerald-950/25 via-[#120608]/90 to-black/95 shadow-[0_0_24px_rgba(16,185,129,0.12)]"
+                              : isAbsent
+                              ? "border-red-500/50 bg-gradient-to-br from-red-950/30 via-[#120608]/90 to-black/95 shadow-[0_0_24px_rgba(239,68,68,0.14)]"
+                              : "border-white/12 hover:border-white/25"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            {/* بيانات العضو */}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="relative shrink-0">
+                                {member.avatar_url ? (
+                                  <img
+                                    src={member.avatar_url}
+                                    alt={member.ic_name}
+                                    className="w-12 h-12 rounded-2xl object-cover border border-white/20"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/15 flex items-center justify-center font-black text-base text-[#f5efe6]">
+                                    {(member.ic_name || "?").charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                                <span
+                                  className={`absolute -bottom-1 -left-1 w-3.5 h-3.5 rounded-full border-2 border-[#090406] ${
+                                    online ? "bg-emerald-500 shadow-[0_0_8px_#10b981]" : "bg-zinc-600"
+                                  }`}
+                                />
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-black text-sm sm:text-base text-white truncate">
+                                    {member.ic_name}
+                                  </h3>
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                      getRoleBadgeMeta(member.rank_name).className
+                                    }`}
+                                  >
+                                    <span>{getRoleBadgeMeta(member.rank_name).symbol}</span>
+                                    <span>{member.rank_name}</span>
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 mt-1">
+                                  {member.discord_username && (
+                                    <span dir="ltr" className="text-[11px] text-zinc-400 truncate">
+                                      @{member.discord_username}
+                                    </span>
+                                  )}
+                                  {isPresent && (
+                                    <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 rounded-full">
+                                      ✓ حاضر
+                                    </span>
+                                  )}
+                                  {isAbsent && (
+                                    <span className="text-[10px] font-black text-red-300 bg-red-500/15 border border-red-400/35 px-2 py-0.5 rounded-full">
+                                      ✕ غائب
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* زرارين حضور و غياب */}
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isSavingThis}
+                                onClick={() => handleSaveMemberAttendance(member, "present")}
+                                className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                  isPresent
+                                    ? "bg-emerald-500 text-[#05140d] border-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.55)] scale-[1.03]"
+                                    : "bg-emerald-950/40 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35"
+                                }`}
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>حضور</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isSavingThis}
+                                onClick={() => {
+                                  if (isDraftingAbsent) {
+                                    setAbsentDraftMemberId(null);
+                                    setAbsentReasonInput("");
+                                  } else {
+                                    setAbsentDraftMemberId(mKey);
+                                    setAbsentReasonInput(rec?.reason || "");
+                                  }
+                                }}
+                                className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                  isAbsent || isDraftingAbsent
+                                    ? "bg-red-600 text-white border-red-300 shadow-[0_0_18px_rgba(239,68,68,0.55)] scale-[1.03]"
+                                    : "bg-red-950/40 hover:bg-red-500/25 text-red-300 border-red-500/35"
+                                }`}
+                              >
+                                <XCircle className="w-4 h-4" />
+                                <span>غياب</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* عرض سبب الغياب المحفوظ */}
+                          {isAbsent && rec?.reason && !isDraftingAbsent && (
+                            <div className="mt-3.5 pt-3 border-t border-red-500/20 flex items-center justify-between gap-2 text-xs">
+                              <div className="text-red-200">
+                                <span className="font-black text-red-400">سبب الغياب: </span>
+                                <span>{rec.reason}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAbsentDraftMemberId(mKey);
+                                  setAbsentReasonInput(rec.reason || "");
+                                }}
+                                className="text-[11px] font-bold text-zinc-400 hover:text-white underline shrink-0 cursor-pointer"
+                              >
+                                تعديل السبب
+                              </button>
+                            </div>
+                          )}
+
+                          {/* خانة سبب الغياب الإجبارية عند الضغط على غياب */}
+                          <AnimatePresence>
+                            {isDraftingAbsent && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="mt-3.5 pt-3.5 border-t border-red-500/30 space-y-2.5">
+                                  <label className="block text-[11px] font-black text-red-300">
+                                    سبب عدم حضور {member.ic_name} (خانة إجبارية *):
+                                  </label>
+                                  <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                      type="text"
+                                      required
+                                      autoFocus
+                                      value={absentReasonInput}
+                                      onChange={(e) => setAbsentReasonInput(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          handleSaveMemberAttendance(member, "absent", absentReasonInput);
+                                        }
+                                      }}
+                                      placeholder="اكتب سبب الغياب بالتفصيل (مثال: ظروف سفر / دراسة / بدون عذر)..."
+                                      className="flex-1 bg-black/80 border border-red-500/50 focus:border-red-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                                    />
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        disabled={isSavingThis || !absentReasonInput.trim()}
+                                        onClick={() =>
+                                          handleSaveMemberAttendance(member, "absent", absentReasonInput)
+                                        }
+                                        className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                                          absentReasonInput.trim()
+                                            ? "btn-cream-crimson"
+                                            : "bg-zinc-900 border border-white/10 text-zinc-500 cursor-not-allowed"
+                                        }`}
+                                      >
+                                        {isSavingThis ? (
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                          <Check className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>تأكيد الغياب</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setAbsentDraftMemberId(null);
+                                          setAbsentReasonInput("");
+                                        }}
+                                        className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer"
+                                      >
+                                        إلغاء
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* ========================================================= */}
+                  {/* التقرير والملخص اليومي في الأسفل                          */}
+                  {/* ========================================================= */}
+                  <div className="anarchy-glass rounded-[34px] p-6 sm:p-8 border border-white/15 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+                      <div>
+                        <span className="text-[10px] font-black text-teal-300 tracking-[0.22em] uppercase">
+                          DAILY ATTENDANCE SUMMARY • {selectedAttendanceDate}
+                        </span>
+                        <h3 className="text-xl sm:text-2xl font-black text-white mt-1">
+                          ملخص وكشف الحضور ليوم {formattedArabicDate}
+                        </h3>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleCopyDailyReport}
+                        className="btn-cream-ivory px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
+                      >
+                        <Copy className="w-4 h-4 text-red-600" />
+                        <span>نسخ التقرير اليومي</span>
+                      </button>
+                    </div>
+
+                    {/* إحصائيات سريعة */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                      <div className="rounded-2xl bg-black/60 border border-white/12 p-4 text-center">
+                        <span className="text-2xl sm:text-3xl font-black text-white block">
+                          {familyMembersOnly.length}
+                        </span>
+                        <span className="text-[11px] font-bold text-zinc-400 mt-1 block">
+                          إجمالي الأعضاء
+                        </span>
+                      </div>
+                      <div className="rounded-2xl bg-emerald-950/35 border border-emerald-500/40 p-4 text-center">
+                        <span className="text-2xl sm:text-3xl font-black text-emerald-400 block">
+                          {presentMembers.length}
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-200/85 mt-1 block">
+                          حضروا اليوم
+                        </span>
+                      </div>
+                      <div className="rounded-2xl bg-red-950/35 border border-red-500/40 p-4 text-center">
+                        <span className="text-2xl sm:text-3xl font-black text-red-400 block">
+                          {absentMembers.length}
+                        </span>
+                        <span className="text-[11px] font-bold text-red-200/85 mt-1 block">
+                          غائبون اليوم
+                        </span>
+                      </div>
+                      <div className="rounded-2xl bg-amber-950/25 border border-amber-500/30 p-4 text-center">
+                        <span className="text-2xl sm:text-3xl font-black text-amber-300 block">
+                          {unmarkedMembers.length}
+                        </span>
+                        <span className="text-[11px] font-bold text-amber-200/80 mt-1 block">
+                          لم يُسجل بعد
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* قائمتين منفصلتين: الحضور vs الغياب بالأسباب */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                      {/* قائمة الحضور */}
+                      <div className="rounded-2xl bg-black/55 border border-emerald-500/25 p-5 space-y-3">
+                        <h4 className="text-sm font-black text-emerald-400 flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>أسماء الحضور ({presentMembers.length})</span>
+                          </span>
+                        </h4>
+                        {presentMembers.length === 0 ? (
+                          <p className="text-xs text-zinc-400 py-3">لم يتم تسجيل حضور أي عضو حتى الآن.</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {presentMembers.map((m) => (
+                              <span
+                                key={getMemberAttendanceKey(m)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-black text-emerald-200"
+                              >
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>{m.ic_name}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* قائمة الغياب والأسباب */}
+                      <div className="rounded-2xl bg-black/55 border border-red-500/25 p-5 space-y-3">
+                        <h4 className="text-sm font-black text-red-400 flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <XCircle className="w-4 h-4" />
+                            <span>أسماء الغياب والأسباب ({absentMembers.length})</span>
+                          </span>
+                        </h4>
+                        {absentMembers.length === 0 ? (
+                          <p className="text-xs text-zinc-400 py-3">لا يوجد غياب مسجل اليوم.</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {absentMembers.map((m) => {
+                              const r = recordsMap[getMemberAttendanceKey(m)]?.reason || "—";
+                              return (
+                                <div
+                                  key={getMemberAttendanceKey(m)}
+                                  className="px-3.5 py-2.5 rounded-xl bg-red-950/35 border border-red-500/30 flex items-center justify-between gap-3 text-xs"
+                                >
+                                  <span className="font-black text-white shrink-0">✕ {m.ic_name}</span>
+                                  <span className="text-red-200/90 text-left truncate">
+                                    السبب: {r}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* الكشف الكامل الموحد لجميع الأعضاء */}
+                    <div className="rounded-2xl bg-black/50 border border-white/10 p-5 space-y-3">
+                      <h4 className="text-sm font-black text-[#f5efe6]">
+                        الكشف الكامل الموحد لجميع أعضاء العيلة ({familyMembersOnly.length})
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {familyMembersOnly.map((m) => {
+                          const rec = recordsMap[getMemberAttendanceKey(m)];
+                          return (
+                            <div
+                              key={getMemberAttendanceKey(m)}
+                              className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                                rec?.status === "present"
+                                  ? "bg-emerald-950/25 border-emerald-500/35 text-emerald-200"
+                                  : rec?.status === "absent"
+                                  ? "bg-red-950/25 border-red-500/35 text-red-200"
+                                  : "bg-white/[0.03] border-white/10 text-zinc-400"
+                              }`}
+                            >
+                              <span className="font-black truncate">{m.ic_name}</span>
+                              <span className="text-[11px] font-black shrink-0">
+                                {rec?.status === "present"
+                                  ? "✓ حضر"
+                                  : rec?.status === "absent"
+                                  ? "✕ غائب"
+                                  : "• لم يُسجل"}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {activeTab === "tickets" && (isFamilyMember || isAdmin) && (
               <div className="space-y-6">
                 {/* الهيدر */}

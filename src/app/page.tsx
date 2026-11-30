@@ -6093,13 +6093,16 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               <button
                                 type="button"
                                 disabled={isSavingThis}
+                                title={isAbsent ? "اضغط مرة أخرى لإلغاء الغياب" : "تسجيل غياب"}
                                 onClick={() => {
                                   if (isDraftingAbsent) {
                                     setAbsentDraftMemberId(null);
                                     setAbsentReasonInput("");
+                                  } else if (isAbsent) {
+                                    handleSaveMemberAttendance(member, "clear");
                                   } else {
                                     setAbsentDraftMemberId(mKey);
-                                    setAbsentReasonInput(rec?.reason || "");
+                                    setAbsentReasonInput("");
                                   }
                                 }}
                                 className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
@@ -6193,6 +6196,16 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                         )}
                                         <span>تأكيد الغياب</span>
                                       </button>
+                                      {isAbsent && (
+                                        <button
+                                          type="button"
+                                          disabled={isSavingThis}
+                                          onClick={() => handleSaveMemberAttendance(member, "clear")}
+                                          className="px-3 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-black cursor-pointer"
+                                        >
+                                          مسح الغياب
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -6201,7 +6214,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                         }}
                                         className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer"
                                       >
-                                        إلغاء
+                                        إغلاق
                                       </button>
                                     </div>
                                   </div>

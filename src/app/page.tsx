@@ -954,6 +954,8 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [absentDraftMemberId, setAbsentDraftMemberId] = useState<string | null>(null);
   const [absentReasonInput, setAbsentReasonInput] = useState<string>("");
   const [savingAttendanceId, setSavingAttendanceId] = useState<string | null>(null);
+  const [expandedSummaryDates, setExpandedSummaryDates] = useState<Record<string, boolean>>({});
+  const [showFullRosterInSummary, setShowFullRosterInSummary] = useState<boolean>(false);
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [uploadingBg, setUploadingBg] = useState(false);
 
@@ -6194,156 +6196,364 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                   </div>
 
                   {/* ========================================================= */}
-                  {/* التقرير والملخص اليومي في الأسفل                          */}
+                  {/* التقرير والملخص اليومي المضغوط + أرشيف الأيام السابقة     */}
                   {/* ========================================================= */}
-                  <div className="anarchy-glass rounded-[34px] p-6 sm:p-8 border border-white/15 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
-                      <div>
-                        <span className="text-[10px] font-black text-teal-300 tracking-[0.22em] uppercase">
-                          DAILY ATTENDANCE SUMMARY • {selectedAttendanceDate}
-                        </span>
-                        <h3 className="text-xl sm:text-2xl font-black text-white mt-1">
-                          ملخص وكشف الحضور ليوم {formattedArabicDate}
-                        </h3>
-                      </div>
+                  {(() => {
+                    const isTodaySelected = selectedAttendanceDate === todayAttendanceKey;
+                    const isSelectedExpanded =
+                      expandedSummaryDates[selectedAttendanceDate] !== undefined
+                        ? expandedSummaryDates[selectedAttendanceDate]
+                        : isTodaySelected;
 
-                      <button
-                        type="button"
-                        onClick={handleCopyDailyReport}
-                        className="btn-cream-ivory px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
-                      >
-                        <Copy className="w-4 h-4 text-red-600" />
-                        <span>نسخ التقرير اليومي</span>
-                      </button>
-                    </div>
+                    const toggleDateCard = (dateKey: string, currentOpen: boolean) => {
+                      setExpandedSummaryDates((prev) => ({
+                        ...prev,
+                        [dateKey]: !currentOpen,
+                      }));
+                    };
 
-                    {/* إحصائيات سريعة */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                      <div className="rounded-2xl bg-black/60 border border-white/12 p-4 text-center">
-                        <span className="text-2xl sm:text-3xl font-black text-white block">
-                          {familyMembersOnly.length}
-                        </span>
-                        <span className="text-[11px] font-bold text-zinc-400 mt-1 block">
-                          إجمالي الأعضاء
-                        </span>
-                      </div>
-                      <div className="rounded-2xl bg-emerald-950/35 border border-emerald-500/40 p-4 text-center">
-                        <span className="text-2xl sm:text-3xl font-black text-emerald-400 block">
-                          {presentMembers.length}
-                        </span>
-                        <span className="text-[11px] font-bold text-emerald-200/85 mt-1 block">
-                          حضروا اليوم
-                        </span>
-                      </div>
-                      <div className="rounded-2xl bg-red-950/35 border border-red-500/40 p-4 text-center">
-                        <span className="text-2xl sm:text-3xl font-black text-red-400 block">
-                          {absentMembers.length}
-                        </span>
-                        <span className="text-[11px] font-bold text-red-200/85 mt-1 block">
-                          غائبون اليوم
-                        </span>
-                      </div>
-                      <div className="rounded-2xl bg-amber-950/25 border border-amber-500/30 p-4 text-center">
-                        <span className="text-2xl sm:text-3xl font-black text-amber-300 block">
-                          {unmarkedMembers.length}
-                        </span>
-                        <span className="text-[11px] font-bold text-amber-200/80 mt-1 block">
-                          لم يُسجل بعد
-                        </span>
-                      </div>
-                    </div>
+                    const formatShortArabicDate = (dateStr: string) => {
+                      try {
+                        const [y, m, d] = dateStr.split("-").map(Number);
+                        const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
+                        return dt.toLocaleDateString("ar-EG", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "Africa/Cairo",
+                        });
+                      } catch {
+                        return dateStr;
+                      }
+                    };
 
-                    {/* قائمتين منفصلتين: الحضور vs الغياب بالأسباب */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                      {/* قائمة الحضور */}
-                      <div className="rounded-2xl bg-black/55 border border-emerald-500/25 p-5 space-y-3">
-                        <h4 className="text-sm font-black text-emerald-400 flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>أسماء الحضور ({presentMembers.length})</span>
-                          </span>
-                        </h4>
-                        {presentMembers.length === 0 ? (
-                          <p className="text-xs text-zinc-400 py-3">لم يتم تسجيل حضور أي عضو حتى الآن.</p>
-                        ) : (
-                          <div className="flex flex-wrap gap-2">
-                            {presentMembers.map((m) => (
-                              <span
-                                key={getMemberAttendanceKey(m)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-black text-emerald-200"
-                              >
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span>{m.ic_name}</span>
+                    // استخراج كل الأيام المسجلة الأخرى لعرضها كشرائط صغيرة قابلة للتكبير
+                    const archiveDays = (Object.entries(settingsMap || {}) as [string, any][])
+                      .filter(
+                        ([key, val]) =>
+                          key.startsWith("attendance_") &&
+                          key !== `attendance_${selectedAttendanceDate}` &&
+                          val?.content
+                      )
+                      .map(([key, val]) => {
+                        const dateKey = key.replace("attendance_", "");
+                        let parsedRecs: Record<string, any> = {};
+                        try {
+                          const p = JSON.parse(val.content);
+                          parsedRecs = p?.records || {};
+                        } catch {}
+                        const recValues = Object.values(parsedRecs) as any[];
+                        const pList = recValues.filter((r) => r?.status === "present");
+                        const aList = recValues.filter((r) => r?.status === "absent");
+                        return {
+                          dateKey,
+                          arabicDate: formatShortArabicDate(dateKey),
+                          records: parsedRecs,
+                          presentList: pList,
+                          absentList: aList,
+                        };
+                      })
+                      .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+
+                    return (
+                      <div className="space-y-3">
+                        {/* بطاقة ملخص اليوم الحالي / المختار (مضغوطة وقابلة للطي) */}
+                        <div className="anarchy-glass rounded-[24px] border border-white/15 overflow-hidden">
+                          <div
+                            onClick={() => toggleDateCard(selectedAttendanceDate, isSelectedExpanded)}
+                            className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors select-none"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-8 h-8 rounded-xl bg-teal-500/15 border border-teal-400/35 flex items-center justify-center shrink-0">
+                                <ChevronDown
+                                  className={`w-4 h-4 text-teal-300 transition-transform duration-200 ${
+                                    isSelectedExpanded ? "rotate-180" : ""
+                                  }`}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="text-sm sm:text-base font-black text-white truncate">
+                                    ملخص {formattedArabicDate}
+                                  </h3>
+                                  <span
+                                    dir="ltr"
+                                    className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded-md border border-white/10"
+                                  >
+                                    {selectedAttendanceDate}
+                                  </span>
+                                  {!isTodaySelected && (
+                                    <span className="text-[10px] font-black text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                                      يوم منتهي • اضغط للتكبير/التصغير
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* عدادات مضغوطة في نفس السطر */}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-black text-emerald-300">
+                                ✓ {presentMembers.length} حضور
                               </span>
-                            ))}
+                              <span className="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-[11px] font-black text-red-300">
+                                ✕ {absentMembers.length} غياب
+                              </span>
+                              <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-400/25 text-[11px] font-black text-amber-200">
+                                ⏳ {unmarkedMembers.length} متبقي
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCopyDailyReport();
+                                }}
+                                className="btn-cream-ivory px-3 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5 text-red-600" />
+                                <span>نسخ</span>
+                              </button>
+                            </div>
                           </div>
-                        )}
-                      </div>
 
-                      {/* قائمة الغياب والأسباب */}
-                      <div className="rounded-2xl bg-black/55 border border-red-500/25 p-5 space-y-3">
-                        <h4 className="text-sm font-black text-red-400 flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <XCircle className="w-4 h-4" />
-                            <span>أسماء الغياب والأسباب ({absentMembers.length})</span>
-                          </span>
-                        </h4>
-                        {absentMembers.length === 0 ? (
-                          <p className="text-xs text-zinc-400 py-3">لا يوجد غياب مسجل اليوم.</p>
-                        ) : (
-                          <div className="space-y-2">
-                            {absentMembers.map((m) => {
-                              const r = recordsMap[getMemberAttendanceKey(m)]?.reason || "—";
+                          {/* محتوى الملخص عند الفتح */}
+                          <AnimatePresence initial={false}>
+                            {isSelectedExpanded && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-white/10 space-y-3.5">
+                                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                    {/* قائمة الحضور المضغوطة */}
+                                    <div className="rounded-xl bg-black/50 border border-emerald-500/25 p-3.5 space-y-2">
+                                      <h4 className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                        <span>الحضور ({presentMembers.length})</span>
+                                      </h4>
+                                      {presentMembers.length === 0 ? (
+                                        <p className="text-[11px] text-zinc-400">لا يوجد حضور مسجل.</p>
+                                      ) : (
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {presentMembers.map((m) => (
+                                            <span
+                                              key={getMemberAttendanceKey(m)}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-black text-emerald-200"
+                                            >
+                                              <Check className="w-3 h-3 text-emerald-400" />
+                                              <span>{m.ic_name}</span>
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* قائمة الغياب والأسباب المضغوطة */}
+                                    <div className="rounded-xl bg-black/50 border border-red-500/25 p-3.5 space-y-2">
+                                      <h4 className="text-xs font-black text-red-400 flex items-center gap-1.5">
+                                        <XCircle className="w-3.5 h-3.5" />
+                                        <span>الغياب والأسباب ({absentMembers.length})</span>
+                                      </h4>
+                                      {absentMembers.length === 0 ? (
+                                        <p className="text-[11px] text-zinc-400">لا يوجد غياب مسجل.</p>
+                                      ) : (
+                                        <div className="space-y-1.5">
+                                          {absentMembers.map((m) => {
+                                            const r = recordsMap[getMemberAttendanceKey(m)]?.reason || "—";
+                                            return (
+                                              <div
+                                                key={getMemberAttendanceKey(m)}
+                                                className="px-2.5 py-1.5 rounded-lg bg-red-950/35 border border-red-500/25 flex items-center justify-between gap-2 text-[11px]"
+                                              >
+                                                <span className="font-black text-white shrink-0">✕ {m.ic_name}</span>
+                                                <span className="text-red-200/90 truncate">السبب: {r}</span>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* زر إظهار/إخفاء الكشف الكامل الموحد لتقليل المساحة */}
+                                  <div className="rounded-xl bg-black/45 border border-white/10 overflow-hidden">
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowFullRosterInSummary((prev) => !prev)}
+                                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-black text-[#f5efe6] hover:bg-white/[0.03] cursor-pointer"
+                                    >
+                                      <span>
+                                        الكشف الكامل الموحد لجميع أعضاء العيلة ({familyMembersOnly.length})
+                                      </span>
+                                      <span className="inline-flex items-center gap-1 text-[11px] text-teal-300">
+                                        <span>{showFullRosterInSummary ? "تصغير القائمة" : "عرض الكل"}</span>
+                                        <ChevronDown
+                                          className={`w-3.5 h-3.5 transition-transform ${
+                                            showFullRosterInSummary ? "rotate-180" : ""
+                                          }`}
+                                        />
+                                      </span>
+                                    </button>
+
+                                    {showFullRosterInSummary && (
+                                      <div className="p-3 pt-1 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                                        {familyMembersOnly.map((m) => {
+                                          const rec = recordsMap[getMemberAttendanceKey(m)];
+                                          return (
+                                            <div
+                                              key={getMemberAttendanceKey(m)}
+                                              className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-[11px] ${
+                                                rec?.status === "present"
+                                                  ? "bg-emerald-950/25 border-emerald-500/35 text-emerald-200"
+                                                  : rec?.status === "absent"
+                                                  ? "bg-red-950/25 border-red-500/35 text-red-200"
+                                                  : "bg-white/[0.02] border-white/10 text-zinc-400"
+                                              }`}
+                                            >
+                                              <span className="font-bold truncate">{m.ic_name}</span>
+                                              <span className="text-[10px] font-black shrink-0">
+                                                {rec?.status === "present"
+                                                  ? "✓ حضر"
+                                                  : rec?.status === "absent"
+                                                  ? "✕ غائب"
+                                                  : "• لم يُسجل"}
+                                              </span>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+
+                        {/* أرشيف باقي الأيام السابقة (تكون صغيرة تلقائياً وتكبر عند الضغط عليها) */}
+                        {archiveDays.length > 0 && (
+                          <div className="space-y-2 pt-1">
+                            <div className="flex items-center justify-between px-1">
+                              <span className="text-[11px] font-black text-zinc-400">
+                                سجل الأيام السابقة ({archiveDays.length}) — اضغط على أي يوم لتكبيره
+                              </span>
+                            </div>
+
+                            {archiveDays.map((day) => {
+                              const isDayOpen = Boolean(expandedSummaryDates[day.dateKey]);
                               return (
                                 <div
-                                  key={getMemberAttendanceKey(m)}
-                                  className="px-3.5 py-2.5 rounded-xl bg-red-950/35 border border-red-500/30 flex items-center justify-between gap-3 text-xs"
+                                  key={day.dateKey}
+                                  className="anarchy-glass rounded-2xl border border-white/10 overflow-hidden"
                                 >
-                                  <span className="font-black text-white shrink-0">✕ {m.ic_name}</span>
-                                  <span className="text-red-200/90 text-left truncate">
-                                    السبب: {r}
-                                  </span>
+                                  <div
+                                    onClick={() => toggleDateCard(day.dateKey, isDayOpen)}
+                                    className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03] transition-colors select-none"
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <ChevronDown
+                                        className={`w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ${
+                                          isDayOpen ? "rotate-180 text-teal-300" : ""
+                                        }`}
+                                      />
+                                      <span className="text-xs font-black text-white truncate">
+                                        {day.arabicDate}
+                                      </span>
+                                      <span
+                                        dir="ltr"
+                                        className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded border border-white/10"
+                                      >
+                                        {day.dateKey}
+                                      </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-black text-emerald-300">
+                                        ✓ {day.presentList.length} حضور
+                                      </span>
+                                      <span className="px-2 py-0.5 rounded-md bg-red-500/15 border border-red-400/30 text-[10px] font-black text-red-300">
+                                        ✕ {day.absentList.length} غياب
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setSelectedAttendanceDate(day.dateKey);
+                                          setAbsentDraftMemberId(null);
+                                        }}
+                                        className="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-[10px] font-bold text-zinc-200 cursor-pointer"
+                                      >
+                                        تعديل اليوم
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <AnimatePresence initial={false}>
+                                    {isDayOpen && (
+                                      <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: "auto" }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="overflow-hidden"
+                                      >
+                                        <div className="px-4 pb-3.5 pt-2 border-t border-white/10 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                                          <div className="rounded-xl bg-black/50 border border-emerald-500/20 p-3 space-y-1.5">
+                                            <div className="text-[11px] font-black text-emerald-400">
+                                              ✓ الحضور ({day.presentList.length})
+                                            </div>
+                                            {day.presentList.length === 0 ? (
+                                              <p className="text-[11px] text-zinc-400">لا يوجد</p>
+                                            ) : (
+                                              <div className="flex flex-wrap gap-1.5">
+                                                {day.presentList.map((r: any, i: number) => (
+                                                  <span
+                                                    key={i}
+                                                    className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/25 text-[11px] font-bold text-emerald-200"
+                                                  >
+                                                    {r.memberName}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
+                                          </div>
+
+                                          <div className="rounded-xl bg-black/50 border border-red-500/20 p-3 space-y-1.5">
+                                            <div className="text-[11px] font-black text-red-400">
+                                              ✕ الغياب والأسباب ({day.absentList.length})
+                                            </div>
+                                            {day.absentList.length === 0 ? (
+                                              <p className="text-[11px] text-zinc-400">لا يوجد</p>
+                                            ) : (
+                                              <div className="space-y-1">
+                                                {day.absentList.map((r: any, i: number) => (
+                                                  <div
+                                                    key={i}
+                                                    className="px-2.5 py-1 rounded-md bg-red-950/35 border border-red-500/25 flex items-center justify-between gap-2 text-[11px]"
+                                                  >
+                                                    <span className="font-black text-white">✕ {r.memberName}</span>
+                                                    <span className="text-red-200/90 truncate">
+                                                      السبب: {r.reason || "—"}
+                                                    </span>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
                                 </div>
                               );
                             })}
                           </div>
                         )}
                       </div>
-                    </div>
-
-                    {/* الكشف الكامل الموحد لجميع الأعضاء */}
-                    <div className="rounded-2xl bg-black/50 border border-white/10 p-5 space-y-3">
-                      <h4 className="text-sm font-black text-[#f5efe6]">
-                        الكشف الكامل الموحد لجميع أعضاء العيلة ({familyMembersOnly.length})
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {familyMembersOnly.map((m) => {
-                          const rec = recordsMap[getMemberAttendanceKey(m)];
-                          return (
-                            <div
-                              key={getMemberAttendanceKey(m)}
-                              className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${
-                                rec?.status === "present"
-                                  ? "bg-emerald-950/25 border-emerald-500/35 text-emerald-200"
-                                  : rec?.status === "absent"
-                                  ? "bg-red-950/25 border-red-500/35 text-red-200"
-                                  : "bg-white/[0.03] border-white/10 text-zinc-400"
-                              }`}
-                            >
-                              <span className="font-black truncate">{m.ic_name}</span>
-                              <span className="text-[11px] font-black shrink-0">
-                                {rec?.status === "present"
-                                  ? "✓ حضر"
-                                  : rec?.status === "absent"
-                                  ? "✕ غائب"
-                                  : "• لم يُسجل"}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })()}
                 </div>
               );
             })()}

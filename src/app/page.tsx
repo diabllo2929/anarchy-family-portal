@@ -150,8 +150,8 @@ const AVAILABLE_ROLES: { label: string; order: number; isAdminRole?: boolean }[]
   { label: "Boss", order: 1, isAdminRole: true },
   { label: "Co-Boss", order: 2, isAdminRole: true },
   { label: "Dev", order: 3, isAdminRole: true },
-  { label: "Leader", order: 4, isAdminRole: true },
-  { label: "Manager", order: 5, isAdminRole: true },
+  { label: "Leader", order: 4 },
+  { label: "Manager", order: 5 },
   { label: "Gang", order: 6 },
   { label: "Attendance Manager", order: 6 },
   { label: "Streamer", order: 7 },
@@ -1212,7 +1212,7 @@ const TAB_ORDER: TabType[] = [
   const isAdmin =
     liveDiscordPerms.isDev ||
     currentMemberRoles.some((r: string) =>
-      ["Boss", "Co-Boss", "Dev", "Leader", "Manager"].includes(r)
+      ["Boss", "Co-Boss", "Dev"].includes(String(r))
     );
 
   const isAttendanceManager = currentMemberRoles.some(

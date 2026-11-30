@@ -1109,7 +1109,7 @@ const [tickets, setTickets] = useState<any[]>([]);
           order: 6,
           symbol: "\u2713",
           className:
-            "bg-gradient-to-r from-teal-500/25 via-emerald-500/20 to-cyan-600/25 text-teal-300 border border-teal-400/60 shadow-[0_0_12px_rgba(20,184,166,0.28)]",
+            "bg-gradient-to-r from-[#f5efe6]/20 via-[#dab888]/20 to-red-500/20 text-[#f5efe6] border border-[#f5efe6]/50 shadow-[0_0_12px_rgba(245,239,230,0.25)]",
         };
       case "streamer":
         return {
@@ -4097,14 +4097,14 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 activeText: "text-white",
               },
               attendance: {
-                chip: "bg-teal-500/20 text-teal-300",
-                hoverBg: "hover:bg-teal-950/40",
-                hoverBorder: "hover:border-teal-400/40",
-                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(20,184,166,0.28)]",
-                underline: "via-teal-300",
+                chip: "bg-[#f5efe6]/15 text-[#f5efe6]",
+                hoverBg: "hover:bg-red-950/45",
+                hoverBorder: "hover:border-[#f5efe6]/45",
+                hoverGlow: "group-hover:shadow-[0_0_20px_rgba(245,239,230,0.25)]",
+                underline: "via-[#f5efe6]",
                 activeBg:
-                  "from-teal-400 via-emerald-600 to-teal-900 border-teal-200/60 shadow-[0_6px_22px_rgba(20,184,166,0.45)]",
-                activeText: "text-white",
+                  "from-[#fffdf9] via-[#f5efe6] to-[#dfd0b8] border-white/80 shadow-[0_6px_22px_rgba(245,239,230,0.45)]",
+                activeText: "text-[#120809]",
               },
               tickets: {
                 chip: "bg-cyan-500/20 text-cyan-300",
@@ -5935,7 +5935,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
             {/* 8A-2. قسم التيكتات (SYNDICATE TICKETS - للجانج والديف)         */}
             {/* ============================================================= */}
             {/* ============================================================= */}
-            {/* قسم الحضور والغياب اليومي (مخصص لـ Dev و Attendance Manager فقط) */}
+            {/* قسم الحضور والغياب اليومي (هوية ANARCHY الكريمي والقرمزي)      */}
             {/* ============================================================= */}
             {activeTab === "attendance" && canManageAttendance && (() => {
               const recordsMap = activeAttendancePayload.records;
@@ -6004,52 +6004,54 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
               return (
                 <div className="space-y-6">
-                  {/* هيدر القسم مع التاريخ المتجدد تلقائياً */}
-                  <div className="anarchy-glass rounded-[34px] p-7 sm:p-9 relative overflow-hidden border border-teal-500/25">
-                    <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-teal-500/15 blur-3xl" />
-                    <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-red-600/15 blur-3xl" />
+                  {/* هيدر القسم بهوية ANARCHY الكريمي والقرمزي */}
+                  <div className="anarchy-glass rounded-[34px] p-7 sm:p-9 relative overflow-hidden border border-[#f5efe6]/20">
+                    <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#f5efe6]/10 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-red-600/20 blur-3xl" />
 
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                       <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/40 mb-2.5">
-                          <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-                          <span className="text-[10px] font-black text-teal-300 tracking-[0.22em] uppercase">
-                            ATTENDANCE CONTROL • AUTO DAILY RESET
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#f5efe6]/10 border border-[#f5efe6]/25 mb-3">
+                          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                          <span className="text-[10px] font-black text-[#f5efe6] tracking-[0.22em] uppercase">
+                            SYNDICATE ATTENDANCE • AUTO DAILY RESET
                           </span>
                         </div>
-                        <h2 className="text-2xl sm:text-4xl font-black text-white flex items-center gap-3">
-                          <UserCheck className="w-8 h-8 text-teal-400" />
+                        <h2 className="text-2xl sm:text-4xl font-black text-[#f5efe6] flex items-center gap-3">
+                          <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#f5efe6]/20 to-red-950/60 border border-[#f5efe6]/30 flex items-center justify-center shrink-0 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+                            <UserCheck className="w-6 h-6 text-[#f5efe6]" />
+                          </span>
                           <span>تسجيل الحضور والغياب اليومي</span>
                         </h2>
-                        <p className="text-xs sm:text-sm text-[#e6dccb]/75 mt-1.5">
-                          تسجيل حضور وغياب أعضاء العيلة يومياً مع إلزامية كتابة سبب الغياب وتجديد التاريخ تلقائياً كل يوم
+                        <p className="text-xs sm:text-sm text-[#e6dccb]/80 mt-2">
+                          متابعة حضور وغياب أعضاء العيلة يومياً مع إلزامية كتابة سبب الغياب وتجديد التاريخ تلقائياً كل يوم
                         </p>
                       </div>
 
-                      {/* بطاقة تاريخ اليوم المتجدد تلقائياً */}
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-black/75 border border-teal-400/35 rounded-2xl p-4 shadow-[0_0_28px_rgba(20,184,166,0.14)] shrink-0">
+                      {/* بطاقة تاريخ اليوم الكريمي */}
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-black/70 border border-[#f5efe6]/25 rounded-2xl p-4 shadow-[0_12px_32px_rgba(0,0,0,0.65)] shrink-0">
                         <div className="text-right">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black text-teal-300 uppercase tracking-wider">
+                            <span className="text-[10px] font-black text-[#dab888] uppercase tracking-wider">
                               {selectedAttendanceDate === todayAttendanceKey
                                 ? "تاريخ اليوم (يتجدد تلقائياً)"
                                 : "سجل يوم سابق"}
                             </span>
                             {selectedAttendanceDate === todayAttendanceKey && (
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-black text-emerald-300">
+                              <span className="px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/45 text-[9px] font-black text-red-200">
                                 LIVE TODAY
                               </span>
                             )}
                           </div>
-                          <div className="text-base sm:text-lg font-black text-white mt-0.5">
+                          <div className="text-base sm:text-lg font-black text-[#f5efe6] mt-0.5">
                             {formattedArabicDate}
                           </div>
-                          <div dir="ltr" className="text-[11px] font-mono text-zinc-400 text-right">
+                          <div dir="ltr" className="text-[11px] font-mono text-[#e6dccb]/65 text-right">
                             {selectedAttendanceDate}
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 pt-2 sm:pt-0 sm:pr-3 border-t sm:border-t-0 sm:border-r border-white/10">
+                        <div className="flex items-center gap-2 pt-2 sm:pt-0 sm:pr-3 border-t sm:border-t-0 sm:border-r border-[#f5efe6]/15">
                           <input
                             type="date"
                             value={selectedAttendanceDate}
@@ -6061,7 +6063,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 setAbsentReasonInput("");
                               }
                             }}
-                            className="bg-zinc-900 border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-teal-400"
+                            className="bg-black/80 border border-[#f5efe6]/20 rounded-xl px-3 py-2 text-xs font-bold text-[#f5efe6] outline-none focus:border-[#f5efe6]"
                           />
                           {selectedAttendanceDate !== todayAttendanceKey && (
                             <button
@@ -6070,7 +6072,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 setSelectedAttendanceDate(todayAttendanceKey);
                                 setAbsentDraftMemberId(null);
                               }}
-                              className="px-3 py-2 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-200 text-xs font-black hover:bg-teal-500/30 cursor-pointer"
+                              className="btn-cream-ivory px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer"
                             >
                               اليوم
                             </button>
@@ -6080,20 +6082,20 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     </div>
                   </div>
 
-                  {/* شريط البحث والفلترة السريعة */}
-                  <div className="anarchy-glass rounded-[26px] p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border border-white/12">
+                  {/* شريط البحث والفلترة السريعة بزراير كريمي */}
+                  <div className="anarchy-glass rounded-[26px] p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border border-[#f5efe6]/15">
                     <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#e6dccb]/60 absolute right-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={attendanceSearch}
                         onChange={(e) => setAttendanceSearch(e.target.value)}
                         placeholder="ابحث باسم العضو أو يوزر الديسكورد..."
-                        className="w-full bg-black/65 border border-white/15 focus:border-teal-400 rounded-xl pr-10 pl-4 py-2.5 text-xs text-white outline-none"
+                        className="w-full bg-black/65 border border-[#f5efe6]/15 focus:border-[#f5efe6] rounded-xl pr-10 pl-4 py-2.5 text-xs text-[#f5efe6] placeholder:text-zinc-500 outline-none"
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       {[
                         { id: "all", label: `الكل (${familyMembersOnly.length})` },
                         { id: "present", label: `الحضور (${presentMembers.length})` },
@@ -6104,10 +6106,10 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           key={tab.id}
                           type="button"
                           onClick={() => setAttendanceFilter(tab.id as any)}
-                          className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                          className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                             attendanceFilter === tab.id
-                              ? "btn-cream-ivory"
-                              : "bg-black/55 border border-white/10 text-zinc-300 hover:text-white"
+                              ? "btn-cream-ivory scale-[1.02]"
+                              : "btn-cream-ghost"
                           }`}
                         >
                           {tab.label}
@@ -6116,7 +6118,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                     </div>
                   </div>
 
-                  {/* قائمة الأعضاء مع أزرار حضور / غياب وخانة السبب الإجبارية */}
+                  {/* كروت الأعضاء بنفس فخامة SpotlightCard وزراير الكريمي والقرمزي */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {filteredAttendanceMembers.map((member) => {
                       const mKey = getMemberAttendanceKey(member);
@@ -6128,28 +6130,28 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       const online = isMemberOnlineDiscord(member);
 
                       return (
-                        <div
+                        <SpotlightCard
                           key={mKey}
-                          className={`anarchy-glass rounded-[26px] p-5 border transition-all ${
+                          className={`anarchy-glass rounded-[28px] p-5 border transition-all duration-300 ${
                             isPresent
-                              ? "border-emerald-500/45 bg-gradient-to-br from-emerald-950/25 via-[#120608]/90 to-black/95 shadow-[0_0_24px_rgba(16,185,129,0.12)]"
+                              ? "border-[#f5efe6]/45 bg-gradient-to-br from-[#f5efe6]/[0.09] via-[#1c090d]/90 to-black/95 shadow-[0_10px_30px_rgba(245,239,230,0.09)]"
                               : isAbsent
-                              ? "border-red-500/50 bg-gradient-to-br from-red-950/30 via-[#120608]/90 to-black/95 shadow-[0_0_24px_rgba(239,68,68,0.14)]"
-                              : "border-white/12 hover:border-white/25"
+                              ? "border-red-500/55 bg-gradient-to-br from-red-950/35 via-[#1c090d]/90 to-black/95 shadow-[0_10px_30px_rgba(239,68,68,0.14)]"
+                              : "border-[#f5efe6]/15 hover:border-[#f5efe6]/35"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3">
                             {/* بيانات العضو */}
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-3.5 min-w-0">
                               <div className="relative shrink-0">
                                 {member.avatar_url ? (
                                   <img
                                     src={member.avatar_url}
                                     alt={member.ic_name}
-                                    className="w-12 h-12 rounded-2xl object-cover border border-white/20"
+                                    className="w-13 h-13 rounded-2xl object-cover border border-[#f5efe6]/25 shadow-md"
                                   />
                                 ) : (
-                                  <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/15 flex items-center justify-center font-black text-base text-[#f5efe6]">
+                                  <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-zinc-900 to-black border border-[#f5efe6]/20 flex items-center justify-center font-black text-base text-[#f5efe6]">
                                     {(member.ic_name || "?").charAt(0).toUpperCase()}
                                   </div>
                                 )}
@@ -6162,11 +6164,11 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h3 className="font-black text-sm sm:text-base text-white truncate">
+                                  <h3 className="font-black text-sm sm:text-base text-[#f5efe6] truncate">
                                     {member.ic_name}
                                   </h3>
                                   <span
-                                    className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                    className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-lg ${
                                       getRoleBadgeMeta(member.rank_name).className
                                     }`}
                                   >
@@ -6176,17 +6178,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 </div>
                                 <div className="flex items-center gap-2 mt-1">
                                   {member.discord_username && (
-                                    <span dir="ltr" className="text-[11px] text-zinc-400 truncate">
+                                    <span dir="ltr" className="text-[11px] text-[#e6dccb]/65 truncate">
                                       @{member.discord_username}
                                     </span>
                                   )}
                                   {isPresent && (
-                                    <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-black text-[#120809] bg-[#f5efe6] px-2 py-0.5 rounded-full shadow-sm">
                                       ✓ حاضر
                                     </span>
                                   )}
                                   {isAbsent && (
-                                    <span className="text-[10px] font-black text-red-300 bg-red-500/15 border border-red-400/35 px-2 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-black text-red-200 bg-red-600/35 border border-red-400/45 px-2 py-0.5 rounded-full">
                                       ✕ غائب
                                     </span>
                                   )}
@@ -6194,20 +6196,24 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               </div>
                             </div>
 
-                            {/* زرارين حضور و غياب */}
+                            {/* زرارين حضور و غياب بستايل الكريمي والقرمزي الفخم */}
                             <div className="flex items-center gap-2 shrink-0">
                               <button
                                 type="button"
                                 disabled={isSavingThis}
                                 title={isPresent ? "اضغط مرة أخرى لإلغاء الحضور" : "تسجيل حضور"}
                                 onClick={() => handleSaveMemberAttendance(member, isPresent ? "clear" : "present")}
-                                className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all duration-200 cursor-pointer ${
                                   isPresent
-                                    ? "bg-emerald-500 text-[#05140d] border-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.55)] scale-[1.03]"
-                                    : "bg-emerald-950/40 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35"
+                                    ? "btn-cream-ivory ring-2 ring-emerald-400/75 scale-[1.03]"
+                                    : "btn-cream-ghost hover:border-[#f5efe6]/45"
                                 }`}
                               >
-                                <CheckCircle2 className="w-4 h-4" />
+                                <CheckCircle2
+                                  className={`w-4 h-4 ${
+                                    isPresent ? "text-emerald-700" : "text-emerald-400"
+                                  }`}
+                                />
                                 <span>حضور</span>
                               </button>
 
@@ -6226,13 +6232,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     setAbsentReasonInput("");
                                   }
                                 }}
-                                className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all duration-200 cursor-pointer ${
                                   isAbsent || isDraftingAbsent
-                                    ? "bg-red-600 text-white border-red-300 shadow-[0_0_18px_rgba(239,68,68,0.55)] scale-[1.03]"
-                                    : "bg-red-950/40 hover:bg-red-500/25 text-red-300 border-red-500/35"
+                                    ? "btn-cream-crimson ring-2 ring-red-300/60 scale-[1.03]"
+                                    : "btn-cream-ghost hover:border-red-400/45 hover:bg-red-950/35"
                                 }`}
                               >
-                                <XCircle className="w-4 h-4" />
+                                <XCircle
+                                  className={`w-4 h-4 ${
+                                    isAbsent || isDraftingAbsent ? "text-white" : "text-red-400"
+                                  }`}
+                                />
                                 <span>غياب</span>
                               </button>
                             </div>
@@ -6240,8 +6250,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
                           {/* عرض سبب الغياب المحفوظ */}
                           {isAbsent && rec?.reason && !isDraftingAbsent && (
-                            <div className="mt-3.5 pt-3 border-t border-red-500/20 flex items-center justify-between gap-2 text-xs">
-                              <div className="text-red-200">
+                            <div className="mt-3.5 pt-3 border-t border-red-500/25 flex items-center justify-between gap-2 text-xs">
+                              <div className="text-[#f5efe6]">
                                 <span className="font-black text-red-400">سبب الغياب: </span>
                                 <span>{rec.reason}</span>
                               </div>
@@ -6252,7 +6262,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     setAbsentDraftMemberId(mKey);
                                     setAbsentReasonInput(rec.reason || "");
                                   }}
-                                  className="text-[11px] font-bold text-zinc-400 hover:text-white underline cursor-pointer"
+                                  className="text-[11px] font-bold text-[#e6dccb]/80 hover:text-white underline cursor-pointer"
                                 >
                                   تعديل السبب
                                 </button>
@@ -6277,9 +6287,9 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 exit={{ opacity: 0, height: 0 }}
                                 className="overflow-hidden"
                               >
-                                <div className="mt-3.5 pt-3.5 border-t border-red-500/30 space-y-2.5">
-                                  <label className="block text-[11px] font-black text-red-300">
-                                    سبب عدم حضور {member.ic_name} (خانة إجبارية *):
+                                <div className="mt-3.5 pt-3.5 border-t border-[#f5efe6]/15 space-y-2.5">
+                                  <label className="block text-[11px] font-black text-[#f5efe6]">
+                                    سبب عدم حضور <span className="text-red-400">{member.ic_name}</span> (خانة إجبارية *):
                                   </label>
                                   <div className="flex flex-col sm:flex-row gap-2">
                                     <input
@@ -6295,7 +6305,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                         }
                                       }}
                                       placeholder="اكتب سبب الغياب بالتفصيل (مثال: ظروف سفر / دراسة / بدون عذر)..."
-                                      className="flex-1 bg-black/80 border border-red-500/50 focus:border-red-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                                      className="flex-1 bg-black/80 border border-[#f5efe6]/25 focus:border-[#f5efe6] rounded-xl px-3.5 py-2.5 text-xs text-[#f5efe6] outline-none"
                                     />
                                     <div className="flex items-center gap-1.5 shrink-0">
                                       <button
@@ -6322,7 +6332,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                           type="button"
                                           disabled={isSavingThis}
                                           onClick={() => handleSaveMemberAttendance(member, "clear")}
-                                          className="px-3 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-black cursor-pointer"
+                                          className="btn-cream-ghost px-3 py-2.5 rounded-xl text-xs font-black text-red-300 cursor-pointer"
                                         >
                                           مسح الغياب
                                         </button>
@@ -6333,7 +6343,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                           setAbsentDraftMemberId(null);
                                           setAbsentReasonInput("");
                                         }}
-                                        className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer"
+                                        className="btn-cream-ghost px-3 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
                                       >
                                         إغلاق
                                       </button>
@@ -6343,7 +6353,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               </motion.div>
                             )}
                           </AnimatePresence>
-                        </div>
+                        </SpotlightCard>
                       );
                     })}
                   </div>
@@ -6381,7 +6391,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       }
                     };
 
-                    // استخراج كل الأيام المسجلة الأخرى لعرضها كشرائط صغيرة قابلة للتكبير
                     const archiveDays = (Object.entries(settingsMap || {}) as [string, any][])
                       .filter(
                         ([key, val]) =>
@@ -6411,33 +6420,33 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
                     return (
                       <div className="space-y-3">
-                        {/* بطاقة ملخص اليوم الحالي / المختار (مضغوطة وقابلة للطي) */}
-                        <div className="anarchy-glass rounded-[24px] border border-white/15 overflow-hidden">
+                        {/* بطاقة ملخص اليوم الحالي / المختار */}
+                        <div className="anarchy-glass rounded-[26px] border border-[#f5efe6]/20 overflow-hidden">
                           <div
                             onClick={() => toggleDateCard(selectedAttendanceDate, isSelectedExpanded)}
-                            className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.03] transition-colors select-none"
+                            className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-[#f5efe6]/[0.03] transition-colors select-none"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-8 h-8 rounded-xl bg-teal-500/15 border border-teal-400/35 flex items-center justify-center shrink-0">
+                              <div className="w-8 h-8 rounded-xl bg-[#f5efe6]/10 border border-[#f5efe6]/25 flex items-center justify-center shrink-0">
                                 <ChevronDown
-                                  className={`w-4 h-4 text-teal-300 transition-transform duration-200 ${
+                                  className={`w-4 h-4 text-[#f5efe6] transition-transform duration-200 ${
                                     isSelectedExpanded ? "rotate-180" : ""
                                   }`}
                                 />
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h3 className="text-sm sm:text-base font-black text-white truncate">
+                                  <h3 className="text-sm sm:text-base font-black text-[#f5efe6] truncate">
                                     ملخص {formattedArabicDate}
                                   </h3>
                                   <span
                                     dir="ltr"
-                                    className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded-md border border-white/10"
+                                    className="text-[10px] font-mono text-[#e6dccb]/70 bg-black/50 px-2 py-0.5 rounded-md border border-[#f5efe6]/15"
                                   >
                                     {selectedAttendanceDate}
                                   </span>
                                   {!isTodaySelected && (
-                                    <span className="text-[10px] font-black text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-black text-[#dab888] bg-[#dab888]/15 border border-[#dab888]/35 px-2 py-0.5 rounded-full">
                                       يوم منتهي • اضغط للتكبير/التصغير
                                     </span>
                                   )}
@@ -6445,15 +6454,14 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               </div>
                             </div>
 
-                            {/* عدادات مضغوطة في نفس السطر */}
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-black text-emerald-300">
+                              <span className="px-2.5 py-1 rounded-lg bg-[#f5efe6]/12 border border-[#f5efe6]/30 text-[11px] font-black text-[#f5efe6]">
                                 ✓ {presentMembers.length} حضور
                               </span>
                               <span className="px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/35 text-[11px] font-black text-red-300">
                                 ✕ {absentMembers.length} غياب
                               </span>
-                              <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-400/25 text-[11px] font-black text-amber-200">
+                              <span className="px-2.5 py-1 rounded-lg bg-black/50 border border-[#f5efe6]/15 text-[11px] font-black text-[#e6dccb]/75">
                                 ⏳ {unmarkedMembers.length} متبقي
                               </span>
                               <button
@@ -6462,15 +6470,14 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                   e.stopPropagation();
                                   handleCopyDailyReport();
                                 }}
-                                className="btn-cream-ivory px-3 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
+                                className="btn-cream-ivory px-3.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer"
                               >
-                                <Copy className="w-3.5 h-3.5 text-red-600" />
-                                <span>نسخ</span>
+                                <Copy className="w-3.5 h-3.5 text-red-700" />
+                                <span>نسخ التقرير</span>
                               </button>
                             </div>
                           </div>
 
-                          {/* محتوى الملخص عند الفتح */}
                           <AnimatePresence initial={false}>
                             {isSelectedExpanded && (
                               <motion.div
@@ -6479,12 +6486,12 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 exit={{ opacity: 0, height: 0 }}
                                 className="overflow-hidden"
                               >
-                                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-white/10 space-y-3.5">
+                                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[#f5efe6]/10 space-y-3.5">
                                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                    {/* قائمة الحضور المضغوطة */}
-                                    <div className="rounded-xl bg-black/50 border border-emerald-500/25 p-3.5 space-y-2">
-                                      <h4 className="text-xs font-black text-emerald-400 flex items-center gap-1.5">
-                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                    {/* قائمة الحضور */}
+                                    <div className="rounded-2xl bg-black/50 border border-[#f5efe6]/20 p-3.5 space-y-2">
+                                      <h4 className="text-xs font-black text-[#f5efe6] flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                                         <span>الحضور ({presentMembers.length})</span>
                                       </h4>
                                       {presentMembers.length === 0 ? (
@@ -6494,7 +6501,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                           {presentMembers.map((m) => (
                                             <span
                                               key={getMemberAttendanceKey(m)}
-                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-black text-emerald-200"
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f5efe6]/12 border border-[#f5efe6]/25 text-[11px] font-black text-[#f5efe6]"
                                             >
                                               <Check className="w-3 h-3 text-emerald-400" />
                                               <span>{m.ic_name}</span>
@@ -6504,8 +6511,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                       )}
                                     </div>
 
-                                    {/* قائمة الغياب والأسباب المضغوطة */}
-                                    <div className="rounded-xl bg-black/50 border border-red-500/25 p-3.5 space-y-2">
+                                    {/* قائمة الغياب والأسباب */}
+                                    <div className="rounded-2xl bg-black/50 border border-red-500/25 p-3.5 space-y-2">
                                       <h4 className="text-xs font-black text-red-400 flex items-center gap-1.5">
                                         <XCircle className="w-3.5 h-3.5" />
                                         <span>الغياب والأسباب ({absentMembers.length})</span>
@@ -6519,9 +6526,9 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                             return (
                                               <div
                                                 key={getMemberAttendanceKey(m)}
-                                                className="px-2.5 py-1.5 rounded-lg bg-red-950/35 border border-red-500/25 flex items-center justify-between gap-2 text-[11px]"
+                                                className="px-2.5 py-1.5 rounded-lg bg-red-950/35 border border-red-500/30 flex items-center justify-between gap-2 text-[11px]"
                                               >
-                                                <span className="font-black text-white shrink-0">✕ {m.ic_name}</span>
+                                                <span className="font-black text-[#f5efe6] shrink-0">✕ {m.ic_name}</span>
                                                 <span className="text-red-200/90 truncate">السبب: {r}</span>
                                               </div>
                                             );
@@ -6531,17 +6538,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     </div>
                                   </div>
 
-                                  {/* زر إظهار/إخفاء الكشف الكامل الموحد لتقليل المساحة */}
-                                  <div className="rounded-xl bg-black/45 border border-white/10 overflow-hidden">
+                                  {/* الكشف الكامل الموحد القابل للطي */}
+                                  <div className="rounded-2xl bg-black/45 border border-[#f5efe6]/15 overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => setShowFullRosterInSummary((prev) => !prev)}
-                                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-black text-[#f5efe6] hover:bg-white/[0.03] cursor-pointer"
+                                      className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-black text-[#f5efe6] hover:bg-[#f5efe6]/[0.03] cursor-pointer"
                                     >
                                       <span>
                                         الكشف الكامل الموحد لجميع أعضاء العيلة ({familyMembersOnly.length})
                                       </span>
-                                      <span className="inline-flex items-center gap-1 text-[11px] text-teal-300">
+                                      <span className="inline-flex items-center gap-1 text-[11px] text-[#dab888]">
                                         <span>{showFullRosterInSummary ? "تصغير القائمة" : "عرض الكل"}</span>
                                         <ChevronDown
                                           className={`w-3.5 h-3.5 transition-transform ${
@@ -6552,7 +6559,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     </button>
 
                                     {showFullRosterInSummary && (
-                                      <div className="p-3 pt-1 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                                      <div className="p-3 pt-1 border-t border-[#f5efe6]/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
                                         {familyMembersOnly.map((m) => {
                                           const rec = recordsMap[getMemberAttendanceKey(m)];
                                           return (
@@ -6560,9 +6567,9 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                               key={getMemberAttendanceKey(m)}
                                               className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-[11px] ${
                                                 rec?.status === "present"
-                                                  ? "bg-emerald-950/25 border-emerald-500/35 text-emerald-200"
+                                                  ? "bg-[#f5efe6]/10 border-[#f5efe6]/30 text-[#f5efe6]"
                                                   : rec?.status === "absent"
-                                                  ? "bg-red-950/25 border-red-500/35 text-red-200"
+                                                  ? "bg-red-950/30 border-red-500/35 text-red-200"
                                                   : "bg-white/[0.02] border-white/10 text-zinc-400"
                                               }`}
                                             >
@@ -6586,11 +6593,11 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           </AnimatePresence>
                         </div>
 
-                        {/* أرشيف باقي الأيام السابقة (تكون صغيرة تلقائياً وتكبر عند الضغط عليها) */}
+                        {/* أرشيف باقي الأيام السابقة */}
                         {archiveDays.length > 0 && (
                           <div className="space-y-2 pt-1">
                             <div className="flex items-center justify-between px-1">
-                              <span className="text-[11px] font-black text-zinc-400">
+                              <span className="text-[11px] font-black text-[#e6dccb]/65">
                                 سجل الأيام السابقة ({archiveDays.length}) — اضغط على أي يوم لتكبيره
                               </span>
                             </div>
@@ -6600,31 +6607,31 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               return (
                                 <div
                                   key={day.dateKey}
-                                  className="anarchy-glass rounded-2xl border border-white/10 overflow-hidden"
+                                  className="anarchy-glass rounded-2xl border border-[#f5efe6]/15 overflow-hidden"
                                 >
                                   <div
                                     onClick={() => toggleDateCard(day.dateKey, isDayOpen)}
-                                    className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03] transition-colors select-none"
+                                    className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-[#f5efe6]/[0.03] transition-colors select-none"
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0">
                                       <ChevronDown
-                                        className={`w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ${
-                                          isDayOpen ? "rotate-180 text-teal-300" : ""
+                                        className={`w-4 h-4 text-[#dab888] transition-transform duration-200 shrink-0 ${
+                                          isDayOpen ? "rotate-180" : ""
                                         }`}
                                       />
-                                      <span className="text-xs font-black text-white truncate">
+                                      <span className="text-xs font-black text-[#f5efe6] truncate">
                                         {day.arabicDate}
                                       </span>
                                       <span
                                         dir="ltr"
-                                        className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded border border-white/10"
+                                        className="text-[10px] font-mono text-[#e6dccb]/65 bg-black/50 px-2 py-0.5 rounded border border-[#f5efe6]/15"
                                       >
                                         {day.dateKey}
                                       </span>
                                     </div>
 
                                     <div className="flex items-center gap-1.5">
-                                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-black text-emerald-300">
+                                      <span className="px-2 py-0.5 rounded-md bg-[#f5efe6]/12 border border-[#f5efe6]/25 text-[10px] font-black text-[#f5efe6]">
                                         ✓ {day.presentList.length} حضور
                                       </span>
                                       <span className="px-2 py-0.5 rounded-md bg-red-500/15 border border-red-400/30 text-[10px] font-black text-red-300">
@@ -6637,7 +6644,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                           setSelectedAttendanceDate(day.dateKey);
                                           setAbsentDraftMemberId(null);
                                         }}
-                                        className="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-[10px] font-bold text-zinc-200 cursor-pointer"
+                                        className="btn-cream-ghost px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer"
                                       >
                                         تعديل اليوم
                                       </button>
@@ -6652,9 +6659,9 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                         exit={{ opacity: 0, height: 0 }}
                                         className="overflow-hidden"
                                       >
-                                        <div className="px-4 pb-3.5 pt-2 border-t border-white/10 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                                          <div className="rounded-xl bg-black/50 border border-emerald-500/20 p-3 space-y-1.5">
-                                            <div className="text-[11px] font-black text-emerald-400">
+                                        <div className="px-4 pb-3.5 pt-2 border-t border-[#f5efe6]/10 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                                          <div className="rounded-xl bg-black/50 border border-[#f5efe6]/20 p-3 space-y-1.5">
+                                            <div className="text-[11px] font-black text-[#f5efe6]">
                                               ✓ الحضور ({day.presentList.length})
                                             </div>
                                             {day.presentList.length === 0 ? (
@@ -6664,7 +6671,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                                 {day.presentList.map((r: any, i: number) => (
                                                   <span
                                                     key={i}
-                                                    className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/25 text-[11px] font-bold text-emerald-200"
+                                                    className="px-2 py-0.5 rounded-md bg-[#f5efe6]/12 border border-[#f5efe6]/25 text-[11px] font-bold text-[#f5efe6]"
                                                   >
                                                     {r.memberName}
                                                   </span>
@@ -6673,7 +6680,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                             )}
                                           </div>
 
-                                          <div className="rounded-xl bg-black/50 border border-red-500/20 p-3 space-y-1.5">
+                                          <div className="rounded-xl bg-black/50 border border-red-500/25 p-3 space-y-1.5">
                                             <div className="text-[11px] font-black text-red-400">
                                               ✕ الغياب والأسباب ({day.absentList.length})
                                             </div>
@@ -6686,7 +6693,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                                     key={i}
                                                     className="px-2.5 py-1 rounded-md bg-red-950/35 border border-red-500/25 flex items-center justify-between gap-2 text-[11px]"
                                                   >
-                                                    <span className="font-black text-white">✕ {r.memberName}</span>
+                                                    <span className="font-black text-[#f5efe6]">✕ {r.memberName}</span>
                                                     <span className="text-red-200/90 truncate">
                                                       السبب: {r.reason || "—"}
                                                     </span>
@@ -6710,7 +6717,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                 </div>
               );
             })()}
-
             {activeTab === "tickets" && (isFamilyMember || isAdmin) && (
               <div className="space-y-6">
                 {/* الهيدر */}

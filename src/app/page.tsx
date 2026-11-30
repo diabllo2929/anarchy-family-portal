@@ -3540,7 +3540,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
   const handleSaveMemberAttendance = async (
     member: Member,
-    status: "present" | "absent",
+    status: "present" | "absent" | "clear",
     reasonText?: string
   ) => {
     if (!canManageAttendance) return;
@@ -3560,17 +3560,19 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
         "Attendance Manager";
       const nowIso = new Date().toISOString();
 
-      const nextRecords = {
-        ...activeAttendancePayload.records,
-        [mKey]: {
+      const nextRecords = { ...activeAttendancePayload.records };
+      if (status === "clear") {
+        delete nextRecords[mKey];
+      } else {
+        nextRecords[mKey] = {
           status,
           ...(status === "absent" ? { reason: cleanReason } : {}),
           memberName: member.ic_name || member.discord_username || "عضو",
           discordUsername: member.discord_username || "",
           markedBy: actorName,
           updatedAt: nowIso,
-        },
-      };
+        };
+      }
 
       const nextPayload = {
         date: selectedAttendanceDate,
@@ -3605,7 +3607,13 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
         },
       }));
 
-      if (status === "absent") {
+      if (status === "clear") {
+        if (absentDraftMemberId === mKey) {
+          setAbsentDraftMemberId(null);
+          setAbsentReasonInput("");
+        }
+        pushTacticalToast(`تم إلغاء تسجيل (${member.ic_name}) وإعادته إلى لم يُسجل.`, "warn");
+      } else if (status === "absent") {
         setAbsentDraftMemberId(null);
         setAbsentReasonInput("");
         pushTacticalToast(`تم تسجيل غياب (${member.ic_name}) مع السبب.`, "warn");
@@ -6070,7 +6078,8 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                               <button
                                 type="button"
                                 disabled={isSavingThis}
-                                onClick={() => handleSaveMemberAttendance(member, "present")}
+                                title={isPresent ? "اضغط مرة أخرى لإلغاء الحضور" : "تسجيل حضور"}
+                                onClick={() => handleSaveMemberAttendance(member, isPresent ? "clear" : "present")}
                                 className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${
                                   isPresent
                                     ? "bg-emerald-500 text-[#05140d] border-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.55)] scale-[1.03]"
@@ -6112,16 +6121,26 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                 <span className="font-black text-red-400">سبب الغياب: </span>
                                 <span>{rec.reason}</span>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAbsentDraftMemberId(mKey);
-                                  setAbsentReasonInput(rec.reason || "");
-                                }}
-                                className="text-[11px] font-bold text-zinc-400 hover:text-white underline shrink-0 cursor-pointer"
-                              >
-                                تعديل السبب
-                              </button>
+                              <div className="flex items-center gap-3 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAbsentDraftMemberId(mKey);
+                                    setAbsentReasonInput(rec.reason || "");
+                                  }}
+                                  className="text-[11px] font-bold text-zinc-400 hover:text-white underline cursor-pointer"
+                                >
+                                  تعديل السبب
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isSavingThis}
+                                  onClick={() => handleSaveMemberAttendance(member, "clear")}
+                                  className="text-[11px] font-bold text-red-400 hover:text-red-200 underline cursor-pointer"
+                                >
+                                  إلغاء الغياب
+                                </button>
+                              </div>
                             </div>
                           )}
 

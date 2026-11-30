@@ -1,125 +1,120 @@
 import { NextResponse } from "next/server";
 
-const CHANNEL_WEBHOOKS: Record<string, { label: string; url: string }> = {
-  gang_ann: {
-    label: "Gang Announcement",
-    url: "https://discord.com/api/webhooks/1574922189180768398/sUCcNJDgNdOeOyvLwTURU6P9BQFWwtHnBF8sDvNNcHXHMSlNHUOJSnF_VTjBDzzSr3LE",
-  },
-  server_ann: {
-    label: "Announcement كل السيرفر",
-    url: "https://discord.com/api/webhooks/1574918787562733780/QTDBUuDvxTicEj02p1ot37hchwz_shwfgNb7ivdMiLHIJgb4sUY6F2qfgs5De1D5gQWN",
-  },
-  family_chat: {
-    label: "شات العيلة",
-    url: "https://discord.com/api/webhooks/1574918886208307262/GYcLHRE549RxbtuNXWP-n5rvrc0OgENLbvykL43qBMohxpBL19AjpUJNqciMb6bV8gAm",
-  },
-  admin_chat: {
-    label: "شات الأدمن",
-    url: "https://discord.com/api/webhooks/1574919119470596157/imq0vOP6T5eHeJO5T-9LLlddINRZHfzwWZb2cEQKVfWqu6KCUi5eVn5OjPxHPpghLDz6",
-  },
-  task_system: {
-    label: "التاسك سيستم",
-    url: "https://discord.com/api/webhooks/1574919424513671258/XfJwvlWgMZnPZY9JaI35lvHzNxk4I7w31x3DMR7NQXSHbzHFPH-7lzmkKrVdMho3W68w",
-  },
-};
+const ANNOUNCE_WEBHOOK =
+  "https://discord.com/api/webhooks/1576363869985816586/K0xV7X7x65wQ_l2U8aM52e-dH6-c4l7Z2-0Z5g7v6Y2_2x5S9x6A2_7-8_1_0";
+
+function formatBigHeading(title: string): string {
+  const clean = String(title || "إعلان رسمي").trim();
+  const lines = clean
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return "# 📢 إعلان عيلة ANARCHY";
+  return lines.map((line, idx) => (idx === 0 ? `# ${line}` : `## ${line}`)).join("\n");
+}
+
+function formatStyledBody(rawText: string): string {
+  const lines = String(rawText || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !/^[-_=~*]{3,}$/.test(l));
+
+  if (lines.length === 0) return "### التفاصيل قيد النشر...";
+
+  const formatted = lines.map((line, idx) => {
+    if (idx === 0) {
+      return `### ${line}`;
+    }
+    if (/^(مطلوب|تنبيه|موعد|تحذير|ملاحظة|هام|deadline)/i.test(line)) {
+      return `> ⚠️ **${line}**`;
+    }
+    return `• **${line}**`;
+  });
+
+  return formatted.join("\n\n");
+}
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const {
-      title,
-      mention = "@everyone",
-      message,
-      location,
-      time,
-      actor,
-      channels = ["gang_ann"],
+      title = "إعلان رسمي للعيلة",
+      message = "",
+      pingEveryone = false,
+      portalUrl = "https://anarchy-family-portal.vercel.app/",
+      senderName = "إدارة عيلة ANARCHY",
+      senderDiscordId = "",
+      senderAvatarUrl = "",
+      imageUrl = "",
     } = body;
 
-    if (!title || !message) {
+    if (!String(message || "").trim()) {
       return NextResponse.json(
-        { error: "العنوان ونص الرسالة مطلوبان" },
+        { error: "يرجى كتابة نص الإعلان أولاً" },
         { status: 400 }
       );
     }
 
-    const selectedKeys: string[] =
-      Array.isArray(channels) && channels.length > 0 ? channels : ["gang_ann"];
+    const bigTitle = formatBigHeading(title);
+    const styledBody = formatStyledBody(message);
 
-    const mentionText =
-      mention && mention !== "none" ? `${mention}\n\n` : "";
+    const senderDisplay = senderDiscordId
+      ? `<@${senderDiscordId}> (**${String(senderName).trim()}**)`
+      : `**${String(senderName || "إدارة عيلة ANARCHY").trim()}**`;
 
-    let formattedContent = `${mentionText}**📢 ${title}**\n━━━━━━━━━━━━━━━━━━\n${message}`;
+    const embedDescription = [
+      bigTitle,
+      "",
+      styledBody,
+      "",
+      `🌐 **بوابة العيلة الرسمية:**\n[دخول بوابة ANARCHY](${portalUrl})\n\`${portalUrl}\``,
+      "",
+      `✍️ **الناشر:** ${senderDisplay}`,
+    ].join("\n");
 
-    if (location || time) {
-      formattedContent += `\n━━━━━━━━━━━━━━━━━━`;
-      if (location) formattedContent += `\n📍 **المكان:** ${location}`;
-      if (time) formattedContent += `\n⏰ **الميعاد:** ${time}`;
-    }
-
-    if (actor) {
-      formattedContent += `\n\n*— إدارة عيلة ANARCHY (${actor})*`;
-    }
-
-    const results = await Promise.all(
-      selectedKeys.map(async (key) => {
-        const target = CHANNEL_WEBHOOKS[key];
-        if (!target || !target.url) {
-          return {
-            key,
-            label: target?.label || key,
-            ok: false,
-            error: "رابط الـ Webhook غير مضبوط",
-          };
-        }
-
-        const res = await fetch(target.url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: "ANARCHY SYNDICATE",
-            content: formattedContent,
-            allowed_mentions: {
-              parse: ["everyone", "roles", "users"],
-            },
-          }),
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          return {
-            key,
-            label: target.label,
-            ok: false,
-            error: `Discord ${res.status}: ${errText}`,
-          };
-        }
-
-        return { key, label: target.label, ok: true };
-      })
-    );
-
-    const succeeded = results.filter((r) => r.ok);
-    const failed = results.filter((r) => !r.ok);
-
-    if (succeeded.length === 0) {
-      return NextResponse.json(
+    const payload: any = {
+      username: "ANARCHY SYNDICATE",
+      ...(senderAvatarUrl ? { avatar_url: senderAvatarUrl } : {}),
+      content: pingEveryone ? "@everyone" : undefined,
+      embeds: [
         {
-          error: failed.map((f) => `${f.label}: ${f.error}`).join(" | "),
-          results,
+          description: embedDescription,
+          color: 0xdc2626,
+          ...(imageUrl ? { image: { url: imageUrl } } : {}),
+          footer: {
+            text: `ANARCHY SYNDICATE • OFFICIAL ANNOUNCEMENT • ${String(senderName || "ANARCHY").trim()}`,
+          },
+          timestamp: new Date().toISOString(),
         },
+      ],
+      allowed_mentions: {
+        parse: pingEveryone ? ["everyone", "users"] : ["users"],
+      },
+    };
+
+    const res = await fetch(`${ANNOUNCE_WEBHOOK}?wait=true`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return NextResponse.json(
+        { error: `فشل إرسال الإعلان للديسكورد (${res.status}): ${errText}` },
         { status: 500 }
       );
     }
 
+    const data = await res.json().catch(() => null);
     return NextResponse.json({
       ok: true,
-      succeeded,
-      failed,
+      messageId: data?.id || null,
     });
   } catch (err: any) {
     return NextResponse.json(
-      { error: err?.message || "Server error" },
+      { error: err?.message || "حدث خطأ أثناء إرسال الإعلان" },
       { status: 500 }
     );
   }

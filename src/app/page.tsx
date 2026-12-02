@@ -955,6 +955,48 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [annDropdownOpen, setAnnDropdownOpen] = useState(false);
   const [sendingAnn, setSendingAnn] = useState(false);
 
+  // وضع الرسالة الخاصة (DM) لشخص محدد من قائمة الأنونسمنت
+  const [annMode, setAnnMode] = useState<"channels" | "dm">("channels");
+  const [dmTargetDiscordId, setDmTargetDiscordId] = useState("");
+  const [dmDropdownOpen, setDmDropdownOpen] = useState(false);
+  const [dmMemberSearch, setDmMemberSearch] = useState("");
+  const [dmMessage, setDmMessage] = useState("");
+  const [sendingDm, setSendingDm] = useState(false);
+
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dmTargetDiscordId.trim()) {
+      pushTacticalToast("اختر الشخص من القائمة أولاً.", "warn");
+      return;
+    }
+    if (!dmMessage.trim()) {
+      pushTacticalToast("اكتب نص الرسالة أولاً.", "warn");
+      return;
+    }
+    setSendingDm(true);
+    try {
+      const res = await fetch("/api/discord-dm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipientDiscordId: dmTargetDiscordId.trim(),
+          message: dmMessage.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        pushTacticalToast(data.error || "فشل إرسال الرسالة الخاصة", "error");
+      } else {
+        setDmMessage("");
+        pushTacticalToast("تم إرسال الرسالة الخاصة بنجاح عبر البوت ✓", "success");
+      }
+    } catch {
+      pushTacticalToast("تعذر الاتصال بالسيرفر لإرسال الرسالة الخاصة", "error");
+    } finally {
+      setSendingDm(false);
+    }
+  };
+
   // صورة الخلفية الديناميكية
   const [siteBgUrl, setSiteBgUrl] = useState<string>("/bg-anarchy.png");
 
@@ -8658,8 +8700,273 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                       </div>
                     )}
 
-                    {adminSubTab === "announce" && (
-                      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    {adminSubTab === "announce" && (() => {
+                      const dmCandidates = members
+                        .filter((m) => Boolean(m.discord_id && String(m.discord_id).trim()))
+                        .sort(
+                          (a, b) =>
+                            Number(a.rank_order ?? 99) - Number(b.rank_order ?? 99) ||
+                            String(a.ic_name || "").localeCompare(String(b.ic_name || ""))
+                        );
+
+                      const filteredDmMembers = dmCandidates.filter((m) => {
+                        const q = dmMemberSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          String(m.ic_name || "").toLowerCase().includes(q) ||
+                          String(m.discord_username || "").toLowerCase().includes(q) ||
+                          String(m.discord_id || "").includes(q)
+                        );
+                      });
+
+                      const selectedDmMember =
+                        dmCandidates.find(
+                          (m) => String(m.discord_id) === String(dmTargetDiscordId)
+                        ) || null;
+
+                      return (
+                        <div className="space-y-5">
+                          {/* شريط التبديل بين إعلان التشانلات والرسالة الخاصة لشخص */}
+                          <div className="anarchy-glass rounded-2xl p-2 inline-flex flex-wrap items-center gap-2 border border-[#f5efe6]/15">
+                            <button
+                              type="button"
+                              onClick={() => setAnnMode("channels")}
+                              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                                annMode === "channels"
+                                  ? "btn-cream-crimson"
+                                  : "btn-cream-ghost"
+                              }`}
+                            >
+                              📢 إرسال إعلان للتشانلات
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAnnMode("dm")}
+                              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                                annMode === "dm"
+                                  ? "btn-cream-ivory"
+                                  : "btn-cream-ghost"
+                              }`}
+                            >
+                              ✉️ رسالة خاصة لشخص (DM)
+                            </button>
+                          </div>
+
+                          {annMode === "dm" ? (
+                            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                              <div className="xl:col-span-7 anarchy-glass rounded-[30px] p-7 space-y-5 border border-[#f5efe6]/15">
+                                <div>
+                                  <h3 className="text-lg font-black text-[#f5efe6] flex items-center gap-2">
+                                    <span>✉️</span>
+                                    <span>إرسال رسالة خاصة (DM) لعضو عبر البوت</span>
+                                  </h3>
+                                  <p className="text-xs text-[#e6dccb]/75 mt-1">
+                                    اختر الشخص من القائمة واكتب رسالتك، وهتوصله في الخاص من بوت Anarchy Manager بشكل بسيط وهادي بدون أي تعديل
+                                  </p>
+                                </div>
+
+                                <form onSubmit={handleSendDirectMessage} className="space-y-4">
+                                  {/* قائمة اختيار الشخص */}
+                                  <div className="relative">
+                                    <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
+                                      اختر الشخص المستلم
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDmDropdownOpen((prev) => !prev)}
+                                      className="w-full bg-black/75 hover:bg-black/90 border border-[#f5efe6]/20 hover:border-[#f5efe6]/50 rounded-xl px-4 py-3 text-xs text-white flex items-center justify-between gap-2 cursor-pointer transition-all"
+                                    >
+                                      {selectedDmMember ? (
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          {selectedDmMember.avatar_url ? (
+                                            <img
+                                              src={selectedDmMember.avatar_url}
+                                              alt={selectedDmMember.ic_name}
+                                              className="w-6 h-6 rounded-lg object-cover border border-[#f5efe6]/25 shrink-0"
+                                            />
+                                          ) : (
+                                            <span className="w-6 h-6 rounded-lg bg-zinc-900 border border-white/15 flex items-center justify-center text-[10px] font-black text-[#f5efe6] shrink-0">
+                                              {(selectedDmMember.ic_name || "?").charAt(0).toUpperCase()}
+                                            </span>
+                                          )}
+                                          <span className="font-black text-[#f5efe6] truncate">
+                                            {selectedDmMember.ic_name}
+                                          </span>
+                                          {selectedDmMember.discord_username && (
+                                            <span dir="ltr" className="text-[11px] text-zinc-400 truncate">
+                                              @{selectedDmMember.discord_username}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <span className="text-zinc-400 font-bold">
+                                          -- اضغط لفتح قائمة الأعضاء واختيار الشخص --
+                                        </span>
+                                      )}
+
+                                      <ChevronDown
+                                        className={`w-4 h-4 text-[#f5efe6] shrink-0 transition-transform ${
+                                          dmDropdownOpen ? "rotate-180" : ""
+                                        }`}
+                                      />
+                                    </button>
+
+                                    <AnimatePresence>
+                                      {dmDropdownOpen && (
+                                        <motion.div
+                                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                                          transition={{ duration: 0.15 }}
+                                          className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/25 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-2.5 space-y-2 z-40"
+                                        >
+                                          <div className="relative">
+                                            <Search className="w-3.5 h-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                                            <input
+                                              type="text"
+                                              value={dmMemberSearch}
+                                              onChange={(e) => setDmMemberSearch(e.target.value)}
+                                              placeholder="ابحث بالاسم أو يوزر الديسكورد..."
+                                              className="w-full bg-black/75 border border-white/15 focus:border-[#f5efe6] rounded-xl pr-9 pl-3 py-2 text-xs text-white outline-none"
+                                            />
+                                          </div>
+
+                                          <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5">
+                                            {filteredDmMembers.length === 0 ? (
+                                              <div className="text-center py-4 text-xs text-zinc-400">
+                                                لا يوجد أعضاء مطابقين للبحث
+                                              </div>
+                                            ) : (
+                                              filteredDmMembers.map((m) => {
+                                                const isSelected =
+                                                  String(m.discord_id) === String(dmTargetDiscordId);
+                                                return (
+                                                  <button
+                                                    key={m.discord_id || m.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                      setDmTargetDiscordId(String(m.discord_id));
+                                                      setDmDropdownOpen(false);
+                                                    }}
+                                                    className={`w-full px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                                                      isSelected
+                                                        ? "bg-[#f5efe6]/15 border border-[#f5efe6]/45 text-white"
+                                                        : "hover:bg-white/10 text-[#f5efe6]/90"
+                                                    }`}
+                                                  >
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                      {m.avatar_url ? (
+                                                        <img
+                                                          src={m.avatar_url}
+                                                          alt={m.ic_name}
+                                                          className="w-7 h-7 rounded-lg object-cover border border-white/15 shrink-0"
+                                                        />
+                                                      ) : (
+                                                        <span className="w-7 h-7 rounded-lg bg-zinc-900 border border-white/15 flex items-center justify-center text-[11px] font-black text-[#f5efe6] shrink-0">
+                                                          {(m.ic_name || "?").charAt(0).toUpperCase()}
+                                                        </span>
+                                                      )}
+                                                      <div className="text-right min-w-0">
+                                                        <div className="font-black truncate">
+                                                          {m.ic_name}
+                                                        </div>
+                                                        {m.discord_username && (
+                                                          <div
+                                                            dir="ltr"
+                                                            className="text-[10px] text-zinc-400 truncate text-right"
+                                                          >
+                                                            @{m.discord_username}
+                                                          </div>
+                                                        )}
+                                                      </div>
+                                                    </div>
+
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                      <span
+                                                        className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                                          getRoleBadgeMeta(m.rank_name).className
+                                                        }`}
+                                                      >
+                                                        {m.rank_name}
+                                                      </span>
+                                                      {isSelected && (
+                                                        <Check className="w-3.5 h-3.5 text-[#f5efe6]" />
+                                                      )}
+                                                    </div>
+                                                  </button>
+                                                );
+                                              })
+                                            )}
+                                          </div>
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
+                                  </div>
+
+                                  {/* مربع كتابة الرسالة */}
+                                  <div>
+                                    <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
+                                      نص الرسالة (تُرسل كما هي بدون أي تعديل)
+                                    </label>
+                                    <textarea
+                                      required
+                                      rows={6}
+                                      value={dmMessage}
+                                      onChange={(e) => setDmMessage(e.target.value)}
+                                      placeholder="اكتب رسالتك هنا..."
+                                      className="w-full bg-black/65 border border-white/15 focus:border-[#f5efe6] rounded-xl px-4 py-3 text-xs text-white leading-relaxed outline-none"
+                                    />
+                                  </div>
+
+                                  <button
+                                    type="submit"
+                                    disabled={sendingDm || !dmTargetDiscordId || !dmMessage.trim()}
+                                    className="w-full btn-cream-ivory py-4 rounded-2xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {sendingDm ? (
+                                      <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        <span>جاري الإرسال في الخاص...</span>
+                                      </>
+                                    ) : (
+                                      <span>
+                                        ✉️ إرسال الرسالة الخاصة
+                                        {selectedDmMember ? ` إلى ${selectedDmMember.ic_name}` : ""}
+                                      </span>
+                                    )}
+                                  </button>
+                                </form>
+                              </div>
+
+                              {/* معاينة شكل رسالة الخاص في الديسكورد */}
+                              <div className="xl:col-span-5 anarchy-glass rounded-[30px] p-7 space-y-4 border border-[#f5efe6]/15">
+                                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                                  <span className="text-xs font-black text-[#f5efe6]">
+                                    معاينة الرسالة في الخاص (DM)
+                                  </span>
+                                  <span className="text-[10px] font-bold text-[#dab888]">
+                                    PLAIN DM PREVIEW
+                                  </span>
+                                </div>
+
+                                <div className="rounded-2xl bg-[#1e1f22] border border-white/10 p-4 space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-black text-xs text-white">
+                                      Anarchy Manager
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded bg-[#5865F2] text-[9px] font-black text-white">
+                                      APP
+                                    </span>
+                                    <span className="text-[10px] text-zinc-400">الآن</span>
+                                  </div>
+                                  <div className="text-xs text-zinc-100 leading-relaxed whitespace-pre-line font-normal">
+                                    {dmMessage.trim() || "نص رسالتك هيظهر هنا بنفس الشكل الهادي والبسيط..."}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                         <div className="xl:col-span-7 anarchy-glass rounded-[30px] p-7 space-y-5">
                           <div>
                             <h3 className="text-lg font-black text-white flex items-center gap-2">
@@ -8931,7 +9238,10 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           </div>
                         </div>
                       </div>
-                    )}
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {adminSubTab === "content" && (
                       <div className="space-y-6">

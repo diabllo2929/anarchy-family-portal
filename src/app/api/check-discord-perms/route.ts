@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     if (!botToken || !supabaseUrl || !serviceKey) {
-      return NextResponse.json({ isDev: false, isGang: false });
+      return NextResponse.json({ isDev: false, isGang: false, isAttendanceManager: false });
     }
 
     const headers = { Authorization: `Bot ${botToken}` };
@@ -107,9 +107,7 @@ export async function POST(req: Request) {
     const isGang = isDev || memberRoles.includes(GANG_ROLE_ID);
 
     const finalDiscordId = discordUserObj?.id || resolvedDiscordId || null;
-    // اليوزر الأصلي مثل youssef06229
     const pureUsername = discordUserObj?.username || username || null;
-    // الاسم المعروض مثل ZM | Youssef
     const displayName =
       guildNick ||
       discordUserObj?.global_name ||
@@ -132,29 +130,44 @@ export async function POST(req: Request) {
     const { data: existingMembers } = await supabase.from("members").select("*");
     const cleanEmail = email ? String(email).toLowerCase().trim() : "";
 
-    const existing = (existingMembers || []).find(
+    const matchingRows = (existingMembers || []).filter(
       (m: any) =>
-        (finalDiscordId && m.discord_id === finalDiscordId) ||
+        (finalDiscordId && String(m.discord_id || "").trim() === String(finalDiscordId)) ||
         (pureUsername &&
           m.discord_username &&
-          m.discord_username.toLowerCase() === pureUsername.toLowerCase()) ||
-        (cleanEmail && m.email && m.email.toLowerCase() === cleanEmail)
+          String(m.discord_username).toLowerCase().trim() === pureUsername.toLowerCase().trim()) ||
+        (cleanEmail && m.email && String(m.email).toLowerCase().trim() === cleanEmail)
     );
 
+    const existing = matchingRows[0] || null;
     let updatedMember = existing || null;
+    let hasAttendanceManager = false;
 
-    if (existing) {
-      const currentRoles: string[] = Array.isArray(existing.roles_list)
-        ? [...existing.roles_list]
-        : existing.rank_name
-        ? [existing.rank_name]
-        : [];
+    if (matchingRows.length > 0) {
+      const mergedRolesSet = new Set<string>();
+      for (const row of matchingRows) {
+        if (Array.isArray(row.roles_list)) {
+          for (const r of row.roles_list) {
+            if (r) mergedRolesSet.add(String(r).trim());
+          }
+        }
+        if (row.rank_name) {
+          mergedRolesSet.add(String(row.rank_name).trim());
+        }
+      }
 
+      const currentRoles = Array.from(mergedRolesSet);
       let nextRoles = currentRoles.filter((r) => r !== "Dev" && r !== "Gang" && r !== "زائر");
       if (isDev) nextRoles.unshift("Dev");
       if (isGang && !isDev) nextRoles.unshift("Gang");
-      if (isDev && memberRoles.includes(GANG_ROLE_ID)) nextRoles.push("Gang");
+      if (isDev && memberRoles.includes(GANG_ROLE_ID) && !nextRoles.includes("Gang")) {
+        nextRoles.push("Gang");
+      }
       if (nextRoles.length === 0) nextRoles = ["زائر"];
+
+      hasAttendanceManager = nextRoles.some(
+        (r) => String(r).trim().toLowerCase() === "attendance manager"
+      );
 
       const patch: any = {
         ...(finalDiscordId ? { discord_id: finalDiscordId } : {}),
@@ -163,18 +176,21 @@ export async function POST(req: Request) {
         ...(finalAvatarUrl ? { avatar_url: finalAvatarUrl } : {}),
         roles_list: nextRoles,
         rank_name: nextRoles[0],
-        rank_order: isDev ? 3 : isGang ? 6 : 99,
+        rank_order: isDev ? 3 : isGang ? 6 : hasAttendanceManager ? 7 : 99,
         role: isDev ? "admin" : "member",
       };
 
-      const { data: saved } = await supabase
-        .from("members")
-        .update(patch)
-        .eq("id", existing.id)
-        .select()
-        .single();
-
-      if (saved) updatedMember = saved;
+      for (const row of matchingRows) {
+        const { data: saved } = await supabase
+          .from("members")
+          .update(patch)
+          .eq("id", row.id)
+          .select()
+          .single();
+        if (saved && row.id === existing.id) {
+          updatedMember = saved;
+        }
+      }
     } else if (isGang || isDev || finalDiscordId || cleanEmail) {
       const autoRoles = isDev ? ["Dev"] : isGang ? ["Gang"] : ["زائر"];
       const uniqueKeyEmail = finalDiscordId
@@ -207,6 +223,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       isDev,
       isGang,
+      isAttendanceManager: hasAttendanceManager,
       resolvedDiscordId: finalDiscordId,
       discordUsername: pureUsername,
       displayName,
@@ -214,6 +231,11 @@ export async function POST(req: Request) {
       member: updatedMember,
     });
   } catch (err: any) {
-    return NextResponse.json({ isDev: false, isGang: false, error: err.message });
+    return NextResponse.json({
+      isDev: false,
+      isGang: false,
+      isAttendanceManager: false,
+      error: err.message,
+    });
   }
 }

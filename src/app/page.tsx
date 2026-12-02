@@ -1289,9 +1289,27 @@ const TAB_ORDER: TabType[] = [
       ["Boss", "Co-Boss", "Dev"].includes(String(r))
     );
 
-  const isAttendanceManager = currentMemberRoles.some(
-    (r: string) => String(r).trim().toLowerCase() === "attendance manager"
-  );
+  const isAttendanceManager =
+    currentMemberRoles.some(
+      (r: string) => String(r).trim().toLowerCase() === "attendance manager"
+    ) ||
+    String(currentMember?.rank_name || "").trim().toLowerCase() === "attendance manager" ||
+    members.some((m: any) => {
+      const sameUser =
+        (currentMember?.discord_id &&
+          String(m.discord_id || "").trim() === String(currentMember.discord_id).trim()) ||
+        (currentMember?.discord_username &&
+          m.discord_username &&
+          String(m.discord_username).toLowerCase().trim() ===
+            String(currentMember.discord_username).toLowerCase().trim()) ||
+        (currentUserEmail &&
+          m.email &&
+          String(m.email).toLowerCase().trim() === currentUserEmail.toLowerCase().trim());
+      if (!sameUser) return false;
+      return getMemberRoles(m).some(
+        (r: string) => String(r).trim().toLowerCase() === "attendance manager"
+      );
+    });
   const canManageAttendance = isDevOnly || isAttendanceManager;
 
   const isFamilyMember =
@@ -3451,6 +3469,17 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     const highestConfig =
       [...matchedConfigs].sort((a, b) => a.order - b.order)[0] ||
       AVAILABLE_ROLES[AVAILABLE_ROLES.length - 1];
+
+    fetch("/api/save-member-roles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memberId,
+        rolesList: finalRoles,
+        rankName: highestConfig.label,
+        rankOrder: highestConfig.order,
+      }),
+    }).catch(() => null);
 
     const hasAdminRole = matchedConfigs.some((r) => r.isAdminRole);
     const computedSiteRole: "super_admin" | "admin" | "member" =

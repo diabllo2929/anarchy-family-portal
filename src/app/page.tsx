@@ -3470,16 +3470,6 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       [...matchedConfigs].sort((a, b) => a.order - b.order)[0] ||
       AVAILABLE_ROLES[AVAILABLE_ROLES.length - 1];
 
-    fetch("/api/save-member-roles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        memberId,
-        rolesList: finalRoles,
-        rankName: highestConfig.label,
-        rankOrder: highestConfig.order,
-      }),
-    }).catch(() => null);
 
     const hasAdminRole = matchedConfigs.some((r) => r.isAdminRole);
     const computedSiteRole: "super_admin" | "admin" | "member" =
@@ -3496,6 +3486,20 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
     const dbTarget = await ensureMemberInDb(rawTarget);
     if (!dbTarget) return;
+
+    await fetch("/api/save-member-roles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memberId: dbTarget.id,
+        discordId: dbTarget.discord_id || rawTarget.discord_id || "",
+        discordUsername: dbTarget.discord_username || rawTarget.discord_username || "",
+        icName: editIcName.trim() || dbTarget.ic_name,
+        rolesList: finalRoles,
+        rankName: highestConfig.label,
+        rankOrder: highestConfig.order,
+      }),
+    }).catch(() => null);
 
     const updates = {
       ic_name: editIcName.trim() || dbTarget.ic_name,

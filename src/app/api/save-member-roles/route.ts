@@ -5,13 +5,16 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const memberId = String(body?.memberId || "").trim();
+    const discordId = String(body?.discordId || "").trim();
+    const discordUsername = String(body?.discordUsername || "").trim();
+    const icName = String(body?.icName || "").trim();
     const rolesList: string[] = Array.isArray(body?.rolesList)
       ? body.rolesList.map((r: any) => String(r).trim()).filter(Boolean)
       : [];
     const rankName = String(body?.rankName || rolesList[0] || "زائر").trim();
     const rankOrder = Number(body?.rankOrder ?? 99);
 
-    if (!memberId || rolesList.length === 0) {
+    if ((!memberId && !discordId) || rolesList.length === 0) {
       return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
     }
 
@@ -26,25 +29,40 @@ export async function POST(req: Request) {
 
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    const { data: targetRow } = await supabase
-      .from("members")
-      .select("id, discord_id, discord_username")
-      .eq("id", memberId)
-      .maybeSingle();
-
-    const patch = {
+    const patch: Record<string, any> = {
       roles_list: rolesList,
       rank_name: rankName,
       rank_order: rankOrder,
     };
+    if (icName) patch.ic_name = icName;
 
-    await supabase.from("members").update(patch).eq("id", memberId);
+    let updated = false;
 
-    if (targetRow?.discord_id) {
-      await supabase
+    if (memberId && !memberId.startsWith("discord")) {
+      const { data } = await supabase
         .from("members")
         .update(patch)
-        .eq("discord_id", targetRow.discord_id);
+        .eq("id", memberId)
+        .select("id");
+      if (data && data.length > 0) updated = true;
+    }
+
+    if (discordId) {
+      const { data } = await supabase
+        .from("members")
+        .update(patch)
+        .eq("discord_id", discordId)
+        .select("id");
+      if (data && data.length > 0) updated = true;
+
+      if (!updated) {
+        await supabase.from("members").insert({
+          discord_id: discordId,
+          discord_username: discordUsername || null,
+          ic_name: icName || discordUsername || "Member",
+          ...patch,
+        });
+      }
     }
 
     return NextResponse.json({ ok: true });

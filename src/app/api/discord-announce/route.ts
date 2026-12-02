@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 
-const DEFAULT_ANNOUNCE_WEBHOOK =
-  "https://discord.com/api/webhooks/1576363869985816586/K0xV7X7x65wQ_l2U8aM52e-dH6-c4l7Z2-0Z5g7v6Y2_2x5S9x6A2_7-8_1_0";
-
-// في حال خصصت ويب هوك مستقل لكل تشنال مستقبلاً؛ إن تُرك فارغاً يستخدم DEFAULT_ANNOUNCE_WEBHOOK
 const CHANNEL_WEBHOOKS: Record<string, string> = {
-  gang_ann: DEFAULT_ANNOUNCE_WEBHOOK,
-  server_ann: DEFAULT_ANNOUNCE_WEBHOOK,
-  family_chat: DEFAULT_ANNOUNCE_WEBHOOK,
+  gang_ann:
+    "https://discord.com/api/webhooks/1574922189180768398/sUCcNJDgNdOeOyvLwTURU6P9BQFWwtHnBF8sDvNNcHXHMSlNHUOJSnF_VTjBDzzSr3LE",
+  server_ann:
+    "https://discord.com/api/webhooks/1574918787562733780/QTDBUuDvxTicEj02p1ot37hchwz_shwfgNb7ivdMiLHIJgb4sUY6F2qfgs5De1D5gQWN",
+  family_chat:
+    "https://discord.com/api/webhooks/1574918886208307262/GYcLHRE549RxbtuNXWP-n5rvrc0OgENLbvykL43qBMohxpBL19AjpUJNqciMb6bV8gAm",
+  admin_chat:
+    "https://discord.com/api/webhooks/1574919119470596157/imq0vOP6T5eHeJO5T-9LLlddINRZHfzwWZb2cEQKVfWqu6KCUi5eVn5OjPxHPpghLDz6",
 };
 
 const CHANNEL_PRESETS: Record<
@@ -24,7 +25,7 @@ const CHANNEL_PRESETS: Record<
 > = {
   gang_ann: {
     code: "ANN-GANG",
-    label: "Gang Announcement",
+    label: "إعلانات العيلة",
     badge: "GANG ANNOUNCEMENT",
     emoji: "📢",
     color: 0xdc2626,
@@ -33,7 +34,7 @@ const CHANNEL_PRESETS: Record<
   },
   server_ann: {
     code: "ANN-SERVER",
-    label: "Announcement كل السيرفر",
+    label: "إعلان للسيرفر كله",
     badge: "SERVER ANNOUNCEMENT",
     emoji: "📣",
     color: 0xe11d48,
@@ -42,11 +43,20 @@ const CHANNEL_PRESETS: Record<
   },
   family_chat: {
     code: "ANN-CHAT",
-    label: "شات العيلة",
+    label: "جانج شات / شات العيلة",
     badge: "FAMILY CHAT NOTICE",
     emoji: "💬",
     color: 0xd97706,
     headerBanner: "ANARCHY FAMILY LOUNGE",
+    portalUrl: "https://anarchy-family-portal.vercel.app/",
+  },
+  admin_chat: {
+    code: "ANN-ADMIN",
+    label: "شات الادمن فقط",
+    badge: "COMMAND & ADMIN CHAT",
+    emoji: "🛡️",
+    color: 0x991b1b,
+    headerBanner: "HIGH COMMAND BRIEFING",
     portalUrl: "https://anarchy-family-portal.vercel.app/",
   },
 };
@@ -192,8 +202,16 @@ export async function POST(req: Request) {
     const results: { channelId: string; ok: boolean; error?: string }[] = [];
 
     for (const chId of targetChannels) {
-      const webhookUrl =
-        CHANNEL_WEBHOOKS[chId] || DEFAULT_ANNOUNCE_WEBHOOK;
+      const webhookUrl = CHANNEL_WEBHOOKS[chId];
+      if (!webhookUrl) {
+        results.push({
+          channelId: chId,
+          ok: false,
+          error: `لا يوجد Webhook مضبوط للتشانل: ${chId}`,
+        });
+        continue;
+      }
+
       const payload = buildTicketStyleAnnouncementPayload({
         channelId: chId,
         title: String(title).trim(),

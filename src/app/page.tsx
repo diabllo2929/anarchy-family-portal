@@ -955,8 +955,17 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [annDropdownOpen, setAnnDropdownOpen] = useState(false);
   const [sendingAnn, setSendingAnn] = useState(false);
 
-  // وضع الرسالة الخاصة (DM) لشخص محدد من قائمة الأنونسمنت
+  // وضع الرسالة الخاصة (DM) + تيمبل التحذير الرسمي الجاهز
   const [annMode, setAnnMode] = useState<"channels" | "dm">("channels");
+  const [dmTemplateType, setDmTemplateType] = useState<"warning" | "plain">("warning");
+  const [dmWarningLevel, setDmWarningLevel] = useState("Warn #1");
+  const [dmDeductedPoints, setDmDeductedPoints] = useState("3");
+  const [dmExpiryDate, setDmExpiryDate] = useState(() => {
+    const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  });
   const [dmTargetDiscordId, setDmTargetDiscordId] = useState("");
   const [dmDropdownOpen, setDmDropdownOpen] = useState(false);
   const [dmMemberSearch, setDmMemberSearch] = useState("");
@@ -970,9 +979,19 @@ const [tickets, setTickets] = useState<any[]>([]);
       return;
     }
     if (!dmMessage.trim()) {
-      pushTacticalToast("اكتب نص الرسالة أولاً.", "warn");
+      pushTacticalToast(
+        dmTemplateType === "warning"
+          ? "اكتب سبب التحذير أولاً."
+          : "اكتب نص الرسالة أولاً.",
+        "warn"
+      );
       return;
     }
+
+    const targetObj = members.find(
+      (m) => String(m.discord_id) === String(dmTargetDiscordId.trim())
+    );
+
     setSendingDm(true);
     try {
       const res = await fetch("/api/discord-dm", {
@@ -980,15 +999,28 @@ const [tickets, setTickets] = useState<any[]>([]);
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipientDiscordId: dmTargetDiscordId.trim(),
+          recipientIcName: targetObj?.ic_name || "عضو العيلة",
+          recipientAvatarUrl: targetObj?.avatar_url || "",
+          templateType: dmTemplateType,
+          warningLevel: dmWarningLevel,
+          deductedPoints: dmDeductedPoints.trim(),
+          expiryDate: dmExpiryDate.trim(),
           message: dmMessage.trim(),
+          actorName: currentMember?.ic_name || currentUserEmail || "قيادة ANARCHY",
+          actorDiscordId: currentMember?.discord_id || "",
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        pushTacticalToast(data.error || "فشل إرسال الرسالة الخاصة", "error");
+        pushTacticalToast(data.error || "فشل الإرسال في الخاص", "error");
       } else {
         setDmMessage("");
-        pushTacticalToast("تم إرسال الرسالة الخاصة بنجاح عبر البوت ✓", "success");
+        pushTacticalToast(
+          dmTemplateType === "warning"
+            ? `تم إرسال التحذير الرسمي (${dmWarningLevel}) في الخاص بنجاح ✓`
+            : "تم إرسال الرسالة الخاصة بنجاح ✓",
+          "success"
+        );
       }
     } catch {
       pushTacticalToast("تعذر الاتصال بالسيرفر لإرسال الرسالة الخاصة", "error");
@@ -8724,9 +8756,11 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                           (m) => String(m.discord_id) === String(dmTargetDiscordId)
                         ) || null;
 
+                      const senderDisplayPreview =
+                        currentMember?.ic_name || currentUserEmail || "قيادة ANARCHY";
+
                       return (
                         <div className="space-y-5">
-                          {/* شريط التبديل بين إعلان التشانلات والرسالة الخاصة لشخص */}
                           <div className="anarchy-glass rounded-2xl p-2 inline-flex flex-wrap items-center gap-2 border border-[#f5efe6]/15">
                             <button
                               type="button"
@@ -8748,25 +8782,55 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                   : "btn-cream-ghost"
                               }`}
                             >
-                              ✉️ رسالة خاصة لشخص (DM)
+                              ⚠️ تحذير / رسالة خاصة لشخص (DM)
                             </button>
                           </div>
 
                           {annMode === "dm" ? (
                             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                               <div className="xl:col-span-7 anarchy-glass rounded-[30px] p-7 space-y-5 border border-[#f5efe6]/15">
-                                <div>
-                                  <h3 className="text-lg font-black text-[#f5efe6] flex items-center gap-2">
-                                    <span>✉️</span>
-                                    <span>إرسال رسالة خاصة (DM) لعضو عبر البوت</span>
-                                  </h3>
-                                  <p className="text-xs text-[#e6dccb]/75 mt-1">
-                                    اختر الشخص من القائمة واكتب رسالتك، وهتوصله في الخاص من بوت Anarchy Manager بشكل بسيط وهادي بدون أي تعديل
-                                  </p>
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div>
+                                    <h3 className="text-lg font-black text-[#f5efe6] flex items-center gap-2">
+                                      <span>{dmTemplateType === "warning" ? "⚠️" : "✉️"}</span>
+                                      <span>
+                                        {dmTemplateType === "warning"
+                                          ? "إرسال تيمبل تحذير رسمي في الخاص"
+                                          : "إرسال رسالة خاصة بسيطة في الخاص"}
+                                      </span>
+                                    </h3>
+                                    <p className="text-xs text-[#e6dccb]/75 mt-1">
+                                      اختر الشخص من القائمة واكتب السبب وهيبعتله البوت التيمبل منظم وبخط كبير فوراً
+                                    </p>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 bg-black/70 p-1.5 rounded-xl border border-white/10">
+                                    <button
+                                      type="button"
+                                      onClick={() => setDmTemplateType("warning")}
+                                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                                        dmTemplateType === "warning"
+                                          ? "bg-amber-500/25 border border-amber-400/50 text-amber-200"
+                                          : "text-zinc-400 hover:text-white"
+                                      }`}
+                                    >
+                                      ⚠️ تيمبل تحذير رسمي
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDmTemplateType("plain")}
+                                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                                        dmTemplateType === "plain"
+                                          ? "bg-[#f5efe6]/20 border border-[#f5efe6]/45 text-[#f5efe6]"
+                                          : "text-zinc-400 hover:text-white"
+                                      }`}
+                                    >
+                                      ✉️ رسالة عادية
+                                    </button>
+                                  </div>
                                 </div>
 
                                 <form onSubmit={handleSendDirectMessage} className="space-y-4">
-                                  {/* قائمة اختيار الشخص */}
                                   <div className="relative">
                                     <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
                                       اختر الشخص المستلم
@@ -8821,7 +8885,9 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                           className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#110507]/98 backdrop-blur-2xl border border-[#f5efe6]/25 shadow-[0_20px_50px_rgba(0,0,0,0.95)] p-2.5 space-y-2 z-40"
                                         >
                                           <div className="relative">
-                                            <Search className="w-3.5 h-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                                            <span className="text-zinc-400 text-xs absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                              🔍
+                                            </span>
                                             <input
                                               type="text"
                                               value={dmMemberSearch}
@@ -8882,15 +8948,13 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                                     </div>
 
                                                     <div className="flex items-center gap-2 shrink-0">
-                                                      <span
-                                                        className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
-                                                          getRoleBadgeMeta(m.rank_name).className
-                                                        }`}
-                                                      >
+                                                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[#e6dccb]">
                                                         {m.rank_name}
                                                       </span>
                                                       {isSelected && (
-                                                        <Check className="w-3.5 h-3.5 text-[#f5efe6]" />
+                                                        <span className="text-xs font-black text-[#f5efe6]">
+                                                          ✓
+                                                        </span>
                                                       )}
                                                     </div>
                                                   </button>
@@ -8903,17 +8967,69 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                     </AnimatePresence>
                                   </div>
 
-                                  {/* مربع كتابة الرسالة */}
+                                  {dmTemplateType === "warning" && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div>
+                                        <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
+                                          درجة التحذير
+                                        </label>
+                                        <select
+                                          value={dmWarningLevel}
+                                          onChange={(e) => setDmWarningLevel(e.target.value)}
+                                          className="w-full bg-black/65 border border-white/15 rounded-xl px-3.5 py-3 text-xs text-white outline-none"
+                                        >
+                                          <option value="Warn #1">Warn #1 (تحذير أول)</option>
+                                          <option value="Warn #2">Warn #2 (تحذير ثاني)</option>
+                                          <option value="Warn #3 • أخير">Warn #3 (تحذير أخير)</option>
+                                          <option value="تنبيه إداري رسمي">تنبيه إداري رسمي</option>
+                                        </select>
+                                      </div>
+
+                                      <div>
+                                        <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
+                                          خصم النقاط (اختياري)
+                                        </label>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          value={dmDeductedPoints}
+                                          onChange={(e) => setDmDeductedPoints(e.target.value)}
+                                          placeholder="مثال: 3 (أو 0)"
+                                          className="w-full bg-black/65 border border-white/15 rounded-xl px-3.5 py-3 text-xs text-white outline-none"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
+                                          تاريخ الانتهاء
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={dmExpiryDate}
+                                          onChange={(e) => setDmExpiryDate(e.target.value)}
+                                          placeholder="مثال: 2026/12/09"
+                                          className="w-full bg-black/65 border border-white/15 rounded-xl px-3.5 py-3 text-xs text-white outline-none"
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+
                                   <div>
                                     <label className="block text-xs font-bold text-[#e6dccb] mb-1.5">
-                                      نص الرسالة (تُرسل كما هي بدون أي تعديل)
+                                      {dmTemplateType === "warning"
+                                        ? "سبب التحذير (هيظهر بخط كبير وواضح جوه التيمبل)"
+                                        : "نص الرسالة"}
                                     </label>
                                     <textarea
                                       required
-                                      rows={6}
+                                      rows={5}
                                       value={dmMessage}
                                       onChange={(e) => setDmMessage(e.target.value)}
-                                      placeholder="اكتب رسالتك هنا..."
+                                      placeholder={
+                                        dmTemplateType === "warning"
+                                          ? "اكتب سبب التحذير بوضوح هنا..."
+                                          : "اكتب رسالتك هنا..."
+                                      }
                                       className="w-full bg-black/65 border border-white/15 focus:border-[#f5efe6] rounded-xl px-4 py-3 text-xs text-white leading-relaxed outline-none"
                                     />
                                   </div>
@@ -8921,48 +9037,127 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
                                   <button
                                     type="submit"
                                     disabled={sendingDm || !dmTargetDiscordId || !dmMessage.trim()}
-                                    className="w-full btn-cream-ivory py-4 rounded-2xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className={`w-full py-4 rounded-2xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                      dmTemplateType === "warning"
+                                        ? "btn-cream-crimson animate-sheen"
+                                        : "btn-cream-ivory"
+                                    }`}
                                   >
                                     {sendingDm ? (
                                       <>
-                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                                         <span>جاري الإرسال في الخاص...</span>
                                       </>
                                     ) : (
                                       <span>
-                                        ✉️ إرسال الرسالة الخاصة
-                                        {selectedDmMember ? ` إلى ${selectedDmMember.ic_name}` : ""}
+                                        {dmTemplateType === "warning"
+                                          ? `⚠️ إرسال التحذير الرسمي الآن${
+                                              selectedDmMember ? ` إلى ${selectedDmMember.ic_name}` : ""
+                                            }`
+                                          : `✉️ إرسال الرسالة الخاصة${
+                                              selectedDmMember ? ` إلى ${selectedDmMember.ic_name}` : ""
+                                            }`}
                                       </span>
                                     )}
                                   </button>
                                 </form>
                               </div>
 
-                              {/* معاينة شكل رسالة الخاص في الديسكورد */}
                               <div className="xl:col-span-5 anarchy-glass rounded-[30px] p-7 space-y-4 border border-[#f5efe6]/15">
                                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                                   <span className="text-xs font-black text-[#f5efe6]">
-                                    معاينة الرسالة في الخاص (DM)
+                                    معاينة شكل الرسالة في الخاص (DM)
                                   </span>
-                                  <span className="text-[10px] font-bold text-[#dab888]">
-                                    PLAIN DM PREVIEW
+                                  <span className="text-[10px] font-bold text-amber-300">
+                                    {dmTemplateType === "warning"
+                                      ? "OFFICIAL WARN EMBED"
+                                      : "PLAIN DM PREVIEW"}
                                   </span>
                                 </div>
 
-                                <div className="rounded-2xl bg-[#1e1f22] border border-white/10 p-4 space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-black text-xs text-white">
-                                      Anarchy Manager
-                                    </span>
-                                    <span className="px-1.5 py-0.5 rounded bg-[#5865F2] text-[9px] font-black text-white">
-                                      APP
-                                    </span>
-                                    <span className="text-[10px] text-zinc-400">الآن</span>
+                                {dmTemplateType === "warning" ? (
+                                  <div className="rounded-2xl bg-[#1e1f22] border border-white/10 p-4 space-y-3">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-black text-xs text-white">
+                                        anarchy
+                                      </span>
+                                      <span className="px-1.5 py-0.5 rounded bg-[#5865F2] text-[9px] font-black text-white">
+                                        APP
+                                      </span>
+                                      <span className="text-[10px] text-zinc-400">الآن</span>
+                                    </div>
+
+                                    <div
+                                      className={`rounded-xl bg-[#2b2d31] border-r-4 ${
+                                        /#3|أخير|نهائي/i.test(dmWarningLevel)
+                                          ? "border-red-500"
+                                          : "border-amber-400"
+                                      } p-4 space-y-3 text-right`}
+                                    >
+                                      <div>
+                                        <div className="text-base sm:text-lg font-black text-white leading-snug">
+                                          ⚠️ تحذير رسمي من قيادة ANARCHY
+                                        </div>
+                                        <div className="text-xs font-black text-amber-300 mt-0.5">
+                                          ({dmWarningLevel})
+                                        </div>
+                                      </div>
+
+                                      <div className="text-[11px] text-zinc-300 border-y border-white/10 py-2 space-y-1">
+                                        <div>
+                                          <strong className="text-white">👤 العضو:</strong>{" "}
+                                          {selectedDmMember?.ic_name || "اسم العضو المختار"}
+                                        </div>
+                                        <div>
+                                          {Number(dmDeductedPoints) > 0
+                                            ? `تم تسجيل تحذير عليك في سيرفر العيلة وخصم ${dmDeductedPoints} نقاط من رصيدك.`
+                                            : "تم تسجيل هذا التنبيه الإداري في ملفك الرسمي داخل سيرفر العيلة."}
+                                        </div>
+                                      </div>
+
+                                      <div className="space-y-1">
+                                        <div className="text-xs font-black text-white">
+                                          📝 السبب:
+                                        </div>
+                                        <div className="rounded-lg bg-black/35 border-r-2 border-white/25 px-3 py-2 text-xs font-bold text-zinc-100 whitespace-pre-line">
+                                          {dmMessage.trim() || "سبب التحذير هيظهر هنا بخط كبير وواضح..."}
+                                        </div>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-[11px]">
+                                        <div>
+                                          <div className="text-zinc-400 font-bold">
+                                            ⏳ تاريخ الانتهاء
+                                          </div>
+                                          <div className="text-white font-black mt-0.5">
+                                            {dmExpiryDate || "2026/12/09"}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <div className="text-zinc-400 font-bold">✍️ بواسطة</div>
+                                          <div className="text-white font-black mt-0.5">
+                                            {senderDisplayPreview}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
                                   </div>
-                                  <div className="text-xs text-zinc-100 leading-relaxed whitespace-pre-line font-normal">
-                                    {dmMessage.trim() || "نص رسالتك هيظهر هنا بنفس الشكل الهادي والبسيط..."}
+                                ) : (
+                                  <div className="rounded-2xl bg-[#1e1f22] border border-white/10 p-4 space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-black text-xs text-white">
+                                        Anarchy Manager
+                                      </span>
+                                      <span className="px-1.5 py-0.5 rounded bg-[#5865F2] text-[9px] font-black text-white">
+                                        APP
+                                      </span>
+                                      <span className="text-[10px] text-zinc-400">الآن</span>
+                                    </div>
+                                    <div className="text-xs text-zinc-100 leading-relaxed whitespace-pre-line font-normal">
+                                      {dmMessage.trim() || "نص رسالتك هيظهر هنا بنفس الشكل الهادي والبسيط..."}
+                                    </div>
                                   </div>
-                                </div>
+                                )}
                               </div>
                             </div>
                           ) : (

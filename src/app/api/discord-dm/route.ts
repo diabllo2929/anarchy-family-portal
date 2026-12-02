@@ -1,5 +1,31 @@
 import { NextResponse } from "next/server";
 
+function formatCairoDatePlusDays(days: number): string {
+  const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(target)
+    .replace(/-/g, "/");
+}
+
+function formatCairoNow(): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(new Date())
+    .replace(",", "");
+}
+
 export async function POST(req: Request) {
   try {
     const botToken = process.env.DISCORD_BOT_TOKEN;
@@ -12,7 +38,16 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const recipientDiscordId = String(body?.recipientDiscordId || "").trim();
-    const rawMessage = String(body?.message || "");
+    const recipientIcName = String(body?.recipientIcName || "عضو العيلة").trim();
+    const recipientAvatarUrl = String(body?.recipientAvatarUrl || "").trim();
+    const templateType = String(body?.templateType || "warning").trim();
+    const warningLevel = String(body?.warningLevel || "Warn #1").trim();
+    const deductedPoints = String(body?.deductedPoints || "").trim();
+    const expiryDate =
+      String(body?.expiryDate || "").trim() || formatCairoDatePlusDays(7);
+    const rawMessage = String(body?.message || "").trim();
+    const actorName = String(body?.actorName || "قيادة ANARCHY").trim();
+    const actorDiscordId = String(body?.actorDiscordId || "").trim();
 
     if (!recipientDiscordId || !/^\d{16,22}$/.test(recipientDiscordId)) {
       return NextResponse.json(
@@ -21,9 +56,9 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!rawMessage.trim()) {
+    if (!rawMessage) {
       return NextResponse.json(
-        { error: "يرجى كتابة نص الرسالة أولاً" },
+        { error: "يرجى كتابة السبب أو نص الرسالة أولاً" },
         { status: 400 }
       );
     }
@@ -33,7 +68,7 @@ export async function POST(req: Request) {
       "Content-Type": "application/json",
     };
 
-    // 1. فتح قناة المحادثة الخاصة (DM Channel) مع العضو
+    // فتح قناة المحادثة الخاصة (DM Channel) مع العضو
     const dmChannelRes = await fetch("https://discord.com/api/v10/users/@me/channels", {
       method: "POST",
       headers,
@@ -57,15 +92,88 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. إرسال الرسالة كما هي بالضبط بدون أي إضافات أو Embed
+    let messagePayload: any;
+
+    if (templateType === "plain") {
+      messagePayload = {
+        content: rawMessage,
+      };
+    } else {
+      const issuedAt = formatCairoNow();
+      const isSevere = /#3|أخير|نهائي/i.test(warningLevel);
+      const embedColor = isSevere ? 0xdc2626 : 0xf59e0b;
+
+      const reasonBlock = rawMessage
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => `> **${line}**`)
+        .join("\n");
+
+      const deductionLine =
+        deductedPoints && Number(deductedPoints) > 0
+          ? `تم تسجيل تحذير عليك في سيرفر العيلة وخصم **${deductedPoints} نقاط** من رصيدك.`
+          : `تم تسجيل هذا التنبيه الإداري في ملفك الرسمي داخل سيرفر العيلة.`;
+
+      const actorDisplay = actorDiscordId
+        ? `<@${actorDiscordId}> (\`${actorName}\`)`
+        : `**${actorName}**`;
+
+      const descriptionLines = [
+        `# ⚠️ تحذير رسمي من قيادة ANARCHY`,
+        `### (${warningLevel})`,
+        "",
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        `**👤 العضو:** <@${recipientDiscordId}> (\`${recipientIcName}\`)`,
+        `**📌 الإجراء:** ${deductionLine}`,
+        "━━━━━━━━━━━━━━━━━━━━━━",
+        "",
+        `## 📝 السبب:`,
+        reasonBlock,
+      ];
+
+      messagePayload = {
+        content: `⚠️ **إشعار رسمي من قيادة ANARCHY** • <@${recipientDiscordId}>`,
+        embeds: [
+          {
+            description: descriptionLines.join("\n"),
+            color: embedColor,
+            fields: [
+              {
+                name: "⏳ تاريخ الانتهاء",
+                value: `\`${expiryDate}\``,
+                inline: true,
+              },
+              {
+                name: "✍️ بواسطة",
+                value: actorDisplay,
+                inline: true,
+              },
+              {
+                name: "🕒 وقت الإصدار",
+                value: `\`${issuedAt}\``,
+                inline: true,
+              },
+            ],
+            ...(recipientAvatarUrl ? { thumbnail: { url: recipientAvatarUrl } } : {}),
+            footer: {
+              text: `ANARCHY SYNDICATE • ${issuedAt}`,
+            },
+            timestamp: new Date().toISOString(),
+          },
+        ],
+        allowed_mentions: {
+          parse: ["users"],
+        },
+      };
+    }
+
     const sendRes = await fetch(
       `https://discord.com/api/v10/channels/${dmChannelId}/messages`,
       {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          content: rawMessage.trim(),
-        }),
+        body: JSON.stringify(messagePayload),
       }
     );
 

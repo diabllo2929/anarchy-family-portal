@@ -757,13 +757,16 @@ export default function AnarchyPortal() {
         }
       }
 
+      const stabilityKey = (m: any) =>
+        String(m.discord_id || m.discord_username || m.email || m.id || "").toLowerCase();
+
       merged.sort((a: any, b: any) => {
         const oa = getRoleOrderFromRoles(getMemberRoles(a), Number(a.rank_order || 99));
         const ob = getRoleOrderFromRoles(getMemberRoles(b), Number(b.rank_order || 99));
         if (oa !== ob) return oa - ob;
-        const nameCmp = String(a.ic_name || "").localeCompare(String(b.ic_name || ""));
+        const nameCmp = String(a.ic_name || "").localeCompare(String(b.ic_name || ""), "ar");
         if (nameCmp !== 0) return nameCmp;
-        return String(a.id || "").localeCompare(String(b.id || ""));
+        return stabilityKey(a).localeCompare(stabilityKey(b));
       });
 
       const fingerprint = (list: any[]) =>
@@ -1290,6 +1293,7 @@ const TAB_ORDER: TabType[] = [
     );
 
   const isAttendanceManager =
+    Boolean((liveDiscordPerms as any).isAttendanceManager) ||
     currentMemberRoles.some(
       (r: string) => String(r).trim().toLowerCase() === "attendance manager"
     ) ||
@@ -3706,9 +3710,18 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
     return {
       ...item,
       isLocked: lockedForAttendance || lockedForAdmin || lockedForFamily,
-      lockScope: (lockedForAttendance ? "attendance" : lockedForAdmin ? "admin" : "family") as "admin" | "family" | "attendance",
     };
   });
+
+  useEffect(() => {
+    if (activeTab === "admin" && !isAdmin) {
+      setActiveTab("home");
+    } else if ((activeTab === "vault" || activeTab === "weapons") && !isAdmin) {
+      setActiveTab("home");
+    } else if (activeTab === "attendance" && !canManageAttendance) {
+      setActiveTab("home");
+    }
+  }, [activeTab, isAdmin, canManageAttendance]);
 
   const searchableSections = [
     ...visibleNavItems,

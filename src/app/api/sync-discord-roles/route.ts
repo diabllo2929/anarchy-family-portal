@@ -25,13 +25,13 @@ async function resolveGuildId(botToken: string, envGuildId?: string) {
   if (envGuildId) {
     const check = await fetch(`https://discord.com/api/v10/guilds/${envGuildId}`, {
       headers: { Authorization: `Bot ${botToken}` },
-      cache: "no-store",
+      next: { revalidate: 45 },
     });
     if (check.ok) return envGuildId;
   }
   const guildsRes = await fetch("https://discord.com/api/v10/users/@me/guilds", {
     headers: { Authorization: `Bot ${botToken}` },
-    cache: "no-store",
+    next: { revalidate: 45 },
   });
   if (guildsRes.ok) {
     const guilds = await guildsRes.json();
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     if (action === "push" && discordId && Array.isArray(rolesList)) {
       const memberRes = await fetch(
         `https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`,
-        { headers, cache: "no-store" }
+        { headers, next: { revalidate: 45 } }
       );
       if (!memberRes.ok) {
         return NextResponse.json({ ok: false, reason: "Member not in Discord server" });
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
     // الحالة 2: سحب رولات الديسكورد وتحديث الموقع فوراً (عند فتح الموقع أو الضغط على مزامنة)
     const membersRes = await fetch(
       `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000`,
-      { headers, cache: "no-store" }
+      { headers, next: { revalidate: 45 } }
     );
     if (!membersRes.ok) {
       return NextResponse.json({ error: "Failed to fetch guild members" }, { status: 500 });

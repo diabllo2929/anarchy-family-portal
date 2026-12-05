@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     }
     const guildsRes = await fetch("https://discord.com/api/v10/users/@me/guilds", {
       headers,
-      cache: "no-store",
+      next: { revalidate: 45 },
     });
     if (guildsRes.ok) {
       const guilds = await guildsRes.json();
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       if (resolvedDiscordId) {
         const mRes = await fetch(
           `https://discord.com/api/v10/guilds/${gId}/members/${resolvedDiscordId}`,
-          { headers, cache: "no-store" }
+          { headers, next: { revalidate: 45 } }
         );
         if (mRes.ok) {
           const mData = await mRes.json();
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       if (searchNames.length > 0 && (!discordUserObj || memberRoles.length === 0)) {
         const allRes = await fetch(
           `https://discord.com/api/v10/guilds/${gId}/members?limit=1000`,
-          { headers, cache: "no-store" }
+          { headers, next: { revalidate: 45 } }
         );
         if (allRes.ok) {
           const allMembers = await allRes.json();
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     if (!discordUserObj && resolvedDiscordId) {
       const uRes = await fetch(
         `https://discord.com/api/v10/users/${resolvedDiscordId}`,
-        { headers, cache: "no-store" }
+        { headers, next: { revalidate: 45 } }
       );
       if (uRes.ok) discordUserObj = await uRes.json();
     }

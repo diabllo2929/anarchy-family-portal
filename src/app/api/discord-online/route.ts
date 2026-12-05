@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const res = await fetch(
       `https://discord.com/api/guilds/${DISCORD_GUILD_ID}/widget.json`,
-      { cache: "no-store" }
+      { next: { revalidate: 45 } }
     );
 
     if (!res.ok) {

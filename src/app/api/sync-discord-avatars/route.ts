@@ -25,14 +25,14 @@ export async function POST() {
     let discordRes = resolvedGuildId
       ? await fetch(
           `https://discord.com/api/v10/guilds/${resolvedGuildId}/members?limit=1000`,
-          { headers, cache: "no-store" }
+          { headers, next: { revalidate: 45 } }
         )
       : null;
 
     if (!discordRes || !discordRes.ok) {
       const guildsRes = await fetch("https://discord.com/api/v10/users/@me/guilds", {
         headers,
-        cache: "no-store",
+        next: { revalidate: 45 },
       });
       if (guildsRes.ok) {
         const guilds = await guildsRes.json();
@@ -40,7 +40,7 @@ export async function POST() {
           resolvedGuildId = guilds[0].id;
           discordRes = await fetch(
             `https://discord.com/api/v10/guilds/${resolvedGuildId}/members?limit=1000`,
-            { headers, cache: "no-store" }
+            { headers, next: { revalidate: 45 } }
           );
         }
       }
@@ -85,7 +85,7 @@ export async function POST() {
       if (!matchedUser && m.discord_id) {
         const uRes = await fetch(
           `https://discord.com/api/v10/users/${m.discord_id}`,
-          { headers, cache: "no-store" }
+          { headers, next: { revalidate: 45 } }
         );
         if (uRes.ok) {
           matchedUser = await uRes.json();

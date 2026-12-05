@@ -47,7 +47,7 @@ export async function GET() {
 
     const guildsRes = await fetch("https://discord.com/api/v10/users/@me/guilds", {
       headers,
-      cache: "no-store",
+      next: { revalidate: 45 },
     });
     if (guildsRes.ok) {
       const guilds = await guildsRes.json();
@@ -63,7 +63,7 @@ export async function GET() {
     for (const gId of candidateGuildIds) {
       const mRes = await fetch(
         `https://discord.com/api/v10/guilds/${gId}/members?limit=1000`,
-        { headers, cache: "no-store" }
+        { headers, next: { revalidate: 45 } }
       );
       if (mRes.ok) {
         const allMembers = await mRes.json();
@@ -99,7 +99,7 @@ export async function GET() {
         for (const dId of ids) {
           const singleRes = await fetch(
             `https://discord.com/api/v10/guilds/${gId}/members/${dId}`,
-            { headers, cache: "no-store" }
+            { headers, next: { revalidate: 45 } }
           );
           if (singleRes.ok) {
             const gm = await singleRes.json();

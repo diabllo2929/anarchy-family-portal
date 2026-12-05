@@ -112,7 +112,7 @@ async function syncDiscordWarnRole(resolvedId: string, activeWarnCount: number) 
       `https://discord.com/api/v10/guilds/${GUILD_ID}/members/${resolvedId}`,
       {
         headers: { Authorization: `Bot ${BOT_TOKEN}` },
-        cache: "no-store",
+        next: { revalidate: 45 },
       }
     );
     if (memberRes.ok) {

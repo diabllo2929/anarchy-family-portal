@@ -1,4 +1,5 @@
 "use client";
+import { LiquidCopyButton, HoldToDeleteButton } from "@/components/LiquidUI";
 
 import { useEffect, useState, useCallback, MouseEvent, useMemo, useRef } from "react";
 import {
@@ -2867,12 +2868,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       return;
     }
 
-    const confirmed = confirm(
-      `هل أنت متأكد من حذف وطرد "${member.ic_name}" (${member.discord_username ? <span dir="ltr">@{member.discord_username}</span> : ""}) نهائياً من الموقع؟\nسيتم مسح بياناته وتاسكاته وتحذيراته بالكامل.`
-    );
-    if (!confirmed) return;
-
-    await Promise.all([
+await Promise.all([
       supabase.from("member_warns").delete().eq("member_id", member.id),
       supabase.from("task_submissions").delete().eq("member_id", member.id),
     ]);
@@ -3000,9 +2996,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
   };
 
   const handleDeleteWeaponLog = async (log: WeaponLog) => {
-    if (!confirm(`هل أنت متأكد من حذف سجل (${log.quantity}x ${log.weapon_name})؟`)) return;
-
-    const { error } = await supabase.from("weapon_logs").delete().eq("id", log.id);
+const { error } = await supabase.from("weapon_logs").delete().eq("id", log.id);
     if (error) {
       pushTacticalToast("خطأ في حذف اللوج: " + error.message);
       return;
@@ -3143,8 +3137,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
   };
 
   const handleDeleteVaultItem = async (item: VaultItem) => {
-    if (!confirm(`حذف "${item.item_name}" من الخزنة؟`)) return;
-    const updatedList = vaultItems.filter((v) => v.id !== item.id);
+const updatedList = vaultItems.filter((v) => v.id !== item.id);
     setVaultItems(updatedList);
 
     const { error } = await supabase.from("vault_items").delete().eq("id", item.id);
@@ -3315,9 +3308,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
   };
 
   const handleDeleteWeeklyTask = async (task: WeeklyTask) => {
-    if (!confirm(`هل أنت متأكد من حذف التاسك "${task.title}" بالكامل؟`)) return;
-
-    await supabase.from("task_submissions").delete().eq("task_id", task.id);
+await supabase.from("task_submissions").delete().eq("task_id", task.id);
     const { error } = await supabase.from("weekly_tasks").delete().eq("id", task.id);
 
     if (error) {

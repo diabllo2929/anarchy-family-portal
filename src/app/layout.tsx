@@ -10,6 +10,7 @@ const cairo = Cairo({
 export const metadata: Metadata = {
   title: "ANARCHY FAMILY | بوابة العيلة الرسمية - Kian CFW",
   description: "الموقع الرسمي لعيلة Anarchy في سيرفر كيان - الليدربورد، الرتب، اللوجات، والتقديم",
+  icons: { icon: "/anarchy-logo.png", apple: "/anarchy-logo.png" },
 };
 
 export default function RootLayout({

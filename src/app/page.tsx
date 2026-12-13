@@ -3978,6 +3978,19 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
       </div>
 
       {/* 2. الهيدر العلوي الجبار */}
+        {/* بانر العيلة العلوي */}
+        <div className="max-w-[1640px] mx-auto px-3 sm:px-6 pt-2.5 pb-1">
+          <div className="relative h-28 sm:h-40 md:h-48 lg:h-56 w-full rounded-[26px] overflow-hidden border border-red-500/25 shadow-[0_22px_55px_rgba(0,0,0,0.92),0_0_35px_rgba(220,38,38,0.18)] group">
+            <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 z-20 w-3/4 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
+            <img
+              src="/anarchy-banner.png"
+              alt="ANARCHY FAMILY BANNER"
+              draggable={false}
+              className="w-full h-full object-cover object-center scale-[1.01] transition-transform duration-700 group-hover:scale-[1.035]"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070203]/85 via-transparent to-black/25" />
+          </div>
+        </div>
       <header className="sticky top-2.5 z-40 max-w-[1640px] mx-auto px-3 sm:px-6 space-y-2.5 overflow-visible">
         {/* المستوى العلوي: البراند يمين + زر لوحة القيادة الفخم في المنتصف + حساب العضو يسار */}
         <div className="relative rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-visible">

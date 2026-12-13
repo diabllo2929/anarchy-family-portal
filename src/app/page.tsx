@@ -1,5 +1,5 @@
 "use client";
-import { LiquidCopyButton, HoldToDeleteButton } from "@/components/LiquidUI";
+import { LiquidCopyButton, HoldToDeleteButton, LiquidSpringToggle } from "@/components/LiquidUI";
 
 import { useEffect, useState, useCallback, MouseEvent, useMemo, useRef } from "react";
 import {
@@ -3893,8 +3893,8 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
         }`}
       />
 
-      {/* نظام الإشعارات التكتيكية المتكامل بالصوت */}
-      <div className="fixed top-20 left-4 sm:left-6 z-[90] flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm pointer-events-none">
+      {/* نظام إشعارات Dynamic Island منبثق من شريط لوحة القيادة */}
+      <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 w-[calc(100vw-1.5rem)] max-w-md pointer-events-none">
         <AnimatePresence>
           {tacticalToasts.map((toast) => {
             const isErr = toast.type === "error";
@@ -3902,18 +3902,25 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
             return (
               <motion.div
                 key={toast.id}
-                initial={{ opacity: 0, x: -35, scale: 0.94 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -25, scale: 0.94 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className={`pointer-events-auto relative overflow-hidden rounded-2xl p-4 backdrop-blur-2xl border shadow-[0_20px_50px_rgba(0,0,0,0.92)] ${
+                layout
+                initial={{ opacity: 0, y: -24, scaleX: 0.48, scaleY: 0.55 }}
+                animate={{ opacity: 1, y: 0, scaleX: 1, scaleY: 1 }}
+                exit={{ opacity: 0, y: -20, scaleX: 0.45, scaleY: 0.5 }}
+                transition={{ type: "spring", stiffness: 440, damping: 28, mass: 0.72 }}
+                className={`pointer-events-auto anarchy-dynamic-island relative w-full overflow-hidden rounded-[28px] px-4 py-3.5 ${
                   isErr
-                    ? "bg-[#1a0508]/95 border-red-500/65 text-red-100"
+                    ? "border-red-500/65 text-red-100"
                     : isWarn
-                    ? "bg-[#1a1104]/95 border-amber-500/65 text-amber-100"
-                    : "bg-[#091410]/95 border-emerald-500/60 text-emerald-50"
+                    ? "border-amber-500/65 text-amber-100"
+                    : "border-emerald-500/55 text-emerald-50"
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-1/3 rounded-full ${
+                    isErr ? "bg-red-500" : isWarn ? "bg-amber-400" : "bg-emerald-400"
+                  }`}
+                />
                 <div className="flex items-start gap-3">
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
@@ -4321,9 +4328,11 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
                 {active && (
                   <motion.div
                     layoutId="topNavPill"
-                    transition={{ type: "spring", stiffness: 460, damping: 32 }}
-                    className={`absolute inset-0 rounded-2xl bg-gradient-to-b border ${tone.activeBg}`}
-                  />
+                    transition={{ type: "spring", stiffness: 360, damping: 25, mass: 0.72 }}
+                    className={`absolute inset-0 rounded-full bg-gradient-to-b border overflow-hidden shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.55)] ${tone.activeBg}`}
+                  >
+                    <span className="pointer-events-none absolute inset-x-2 top-0 h-[45%] rounded-full bg-gradient-to-b from-white/35 to-transparent" />
+                  </motion.div>
                 )}
 
                 {/* خط إضاءة سفلي يظهر بنعومة عند الوقوف بالماوس على القسم */}
@@ -4601,7 +4610,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
                       WebkitMaskImage:
                         "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
                     }}
-                    className="relative flex-1 overflow-hidden py-1"
+                    className="relative flex-1 overflow-hidden anarchy-ticker-fade py-1"
                   >
                     <div className="anarchy-seamless-track">
                       {[0, 1].map((loopIdx) => (

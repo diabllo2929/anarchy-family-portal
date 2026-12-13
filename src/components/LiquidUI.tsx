@@ -179,3 +179,73 @@ export function HoldToDeleteButton({
     </button>
   );
 }
+interface LiquidSpringToggleProps {
+  checked: boolean;
+  onChange: () => void;
+  activeLabel?: string;
+  inactiveLabel?: string;
+  activeColor?: "emerald" | "crimson" | "amber";
+  disabled?: boolean;
+}
+
+export function LiquidSpringToggle({
+  checked,
+  onChange,
+  activeLabel,
+  inactiveLabel,
+  activeColor = "emerald",
+  disabled = false,
+}: LiquidSpringToggleProps) {
+  const palette = {
+    emerald: {
+      track: "bg-emerald-500/25 border-emerald-400/45 shadow-[0_0_16px_rgba(16,185,129,0.28),inset_0_1px_1px_rgba(255,255,255,0.2)]",
+      knob: "bg-gradient-to-b from-emerald-300 to-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.85)]",
+      text: "text-emerald-300",
+    },
+    crimson: {
+      track: "bg-red-500/25 border-red-400/45 shadow-[0_0_16px_rgba(239,68,68,0.28),inset_0_1px_1px_rgba(255,255,255,0.2)]",
+      knob: "bg-gradient-to-b from-red-300 to-red-600 shadow-[0_0_12px_rgba(248,113,113,0.85)]",
+      text: "text-red-300",
+    },
+    amber: {
+      track: "bg-amber-500/25 border-amber-400/45 shadow-[0_0_16px_rgba(245,158,11,0.28),inset_0_1px_1px_rgba(255,255,255,0.2)]",
+      knob: "bg-gradient-to-b from-amber-200 to-amber-500 shadow-[0_0_12px_rgba(251,191,36,0.85)]",
+      text: "text-amber-300",
+    },
+  }[activeColor];
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!disabled) onChange();
+      }}
+      className={`inline-flex items-center gap-2 select-none cursor-pointer disabled:opacity-50 ${
+        checked ? palette.text : "text-zinc-400"
+      }`}
+    >
+      <span
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 backdrop-blur-md transition-colors duration-200 ${
+          checked
+            ? palette.track
+            : "bg-white/5 border-white/15 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]"
+        }`}
+      >
+        <motion.span
+          layout
+          transition={{ type: "spring", stiffness: 520, damping: 28, mass: 0.8 }}
+          className={`h-4.5 w-4.5 rounded-full ${
+            checked ? `mr-auto ${palette.knob}` : "ml-auto bg-zinc-400/80"
+          }`}
+        />
+      </span>
+      {(activeLabel || inactiveLabel) && (
+        <span className="text-[11px] font-black tracking-wide">
+          {checked ? activeLabel : inactiveLabel}
+        </span>
+      )}
+    </button>
+  );
+}

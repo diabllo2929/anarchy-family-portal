@@ -3405,14 +3405,25 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
       applications.map((a) => (a.id === app.id ? { ...a, status: decision } : a))
     );
 
+    let roleGrantStatus = "";
+
     if (decision === "accepted") {
       const isClipperApp = app.why_anarchy.includes("الكليبرز");
       const assignedRoles = isClipperApp ? ["Gang", "Streamer"] : ["Gang"];
+      const matchedMember = members.find(
+        (m) =>
+          (m.email && m.email.toLowerCase() === app.email.toLowerCase()) ||
+          (m.discord_username &&
+            m.discord_username.toLowerCase().replace(/^@/, "") ===
+              app.discord_username.toLowerCase().replace(/^@/, ""))
+      );
+
       await supabase.from("members").upsert(
         {
           email: app.email.toLowerCase(),
           ic_name: app.ic_name,
           discord_username: app.discord_username,
+          ...(matchedMember?.discord_id ? { discord_id: matchedMember.discord_id } : {}),
           rank_name: "Gang",
           rank_order: 6,
           roles_list: assignedRoles,
@@ -3420,7 +3431,49 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
         },
         { onConflict: "email" }
       );
+
+      try {
+        const roleRes = await fetch("/api/sync-discord-roles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "assign_role",
+            roleId: "1577858719411343510",
+            discordId: matchedMember?.discord_id || "",
+            discordUsername: app.discord_username,
+            email: app.email,
+            applicantUserId: (app as any).applicant_user_id || "",
+          }),
+        });
+        const roleData = await roleRes.json().catch(() => ({}));
+        if (roleData?.assigned) {
+          roleGrantStatus = "تم منح الرول في الديسكورد تلقائياً ✓";
+          pushTacticalToast(
+            `تم قبول "${app.ic_name}" وإعطاؤه الرول في الديسكورد تلقائياً ✓`,
+            "success",
+            "تم القبول ومنح الرول 🎉"
+          );
+        } else {
+          roleGrantStatus = `تعذر منح الرول (${roleData?.reason || "غير موجود بالسيرفر"})`;
+          pushTacticalToast(
+            `تم قبول "${app.ic_name}" في الموقع، لكن تعذر إعطاء رول الديسكورد: ${
+              roleData?.reason || "العضو غير موجود في السيرفر"
+            }`,
+            "warn",
+            "تنبيه رول الديسكورد"
+          );
+        }
+      } catch {
+        roleGrantStatus = "تعذر الاتصال ببوت الديسكورد";
+        pushTacticalToast(
+          `تم قبول "${app.ic_name}" في الموقع، لكن تعذر الاتصال ببوت الديسكورد لإعطاء الرول.`,
+          "warn"
+        );
+      }
+
       fetchAllData();
+    } else {
+      pushTacticalToast(`تم رفض طلب "${app.ic_name}".`, "warn");
     }
 
     await sendDiscordEvent({
@@ -3430,6 +3483,9 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
         { name: "المتقدم", value: app.ic_name, inline: true },
         { name: "الديسكورد", value: app.discord_username, inline: true },
         { name: "القسم", value: app.why_anarchy.slice(0, 80), inline: false },
+        ...(roleGrantStatus
+          ? [{ name: "حالة رول الديسكورد", value: roleGrantStatus, inline: false }]
+          : []),
       ],
     });
   };

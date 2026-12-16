@@ -43,7 +43,7 @@ async function resolveGuildId(botToken: string, envGuildId?: string) {
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { action, discordId, rolesList } = body;
+    const { action, discordId, rolesList, roleId, discordUsername, email, applicantUserId } = body;
 
     const botToken = process.env.DISCORD_BOT_TOKEN;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -64,6 +64,127 @@ export async function POST(req: Request) {
       Authorization: `Bot ${botToken}`,
       "Content-Type": "application/json",
     };
+
+    // الحالة 0: إعطاء رول تلقائية في الديسكورد عند قبول طلب تقديم من الموقع
+    if (action === "assign_role" && roleId) {
+      const supabase = createClient(supabaseUrl, serviceKey);
+      let targetDiscordId = String(discordId || "").trim();
+
+      if (!targetDiscordId && (email || applicantUserId)) {
+        const { data: existingMembers } = await supabase
+          .from("members")
+          .select("discord_id, email")
+          .limit(300);
+        const foundDb = (existingMembers || []).find(
+          (m: any) =>
+            m.discord_id &&
+            email &&
+            String(m.email || "").toLowerCase() === String(email).toLowerCase().trim()
+        );
+        if (foundDb?.discord_id) {
+          targetDiscordId = String(foundDb.discord_id).trim();
+        }
+      }
+
+      const rawUser = String(discordUsername || "")
+        .trim()
+        .replace(/^@+/, "")
+        .replace(/#0$/, "");
+
+      if (!targetDiscordId && /^\d{17,20}$/.test(rawUser)) {
+        targetDiscordId = rawUser;
+      }
+
+      let matchedTag = rawUser;
+      if (!targetDiscordId && rawUser) {
+        const needle = rawUser.toLowerCase();
+        const membersListRes = await fetch(
+          `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000`,
+          { headers, cache: "no-store" }
+        );
+        if (membersListRes.ok) {
+          const gMembers = await membersListRes.json();
+          const hit = (Array.isArray(gMembers) ? gMembers : []).find((gm: any) => {
+            const u = gm?.user;
+            if (!u || u.bot) return false;
+            return (
+              String(u.username || "").toLowerCase() === needle ||
+              String(u.global_name || "").toLowerCase() === needle ||
+              String(gm.nick || "").toLowerCase() === needle
+            );
+          });
+          if (hit?.user?.id) {
+            targetDiscordId = hit.user.id;
+            matchedTag = hit.user.username || rawUser;
+          }
+        }
+
+        if (!targetDiscordId) {
+          const searchRes = await fetch(
+            `https://discord.com/api/v10/guilds/${guildId}/members/search?query=${encodeURIComponent(
+              rawUser
+            )}&limit=10`,
+            { headers, cache: "no-store" }
+          );
+          if (searchRes.ok) {
+            const sMembers = await searchRes.json();
+            const hit = (Array.isArray(sMembers) ? sMembers : []).find((gm: any) => {
+              const u = gm?.user;
+              if (!u || u.bot) return false;
+              return (
+                String(u.username || "").toLowerCase() === needle ||
+                String(u.global_name || "").toLowerCase() === needle ||
+                String(gm.nick || "").toLowerCase() === needle
+              );
+            });
+            if (hit?.user?.id) {
+              targetDiscordId = hit.user.id;
+              matchedTag = hit.user.username || rawUser;
+            }
+          }
+        }
+      }
+
+      if (!targetDiscordId) {
+        return NextResponse.json({
+          ok: false,
+          assigned: false,
+          reason: `لم يتم العثور على "${discordUsername}" داخل سيرفر الديسكورد`,
+        });
+      }
+
+      const addRoleRes = await fetch(
+        `https://discord.com/api/v10/guilds/${guildId}/members/${targetDiscordId}/roles/${roleId}`,
+        { method: "PUT", headers }
+      );
+
+      if (!addRoleRes.ok) {
+        const errDetail = await addRoleRes.text().catch(() => "");
+        return NextResponse.json({
+          ok: false,
+          assigned: false,
+          discordId: targetDiscordId,
+          reason:
+            addRoleRes.status === 403
+              ? "رتبة البوت في الديسكورد أقل من الرول المطلوبة (ارفع رتبة البوت لفوق)"
+              : `Discord HTTP ${addRoleRes.status} ${errDetail}`.trim(),
+        });
+      }
+
+      if (email) {
+        await supabase
+          .from("members")
+          .update({ discord_id: targetDiscordId })
+          .eq("email", String(email).toLowerCase().trim());
+      }
+
+      return NextResponse.json({
+        ok: true,
+        assigned: true,
+        discordId: targetDiscordId,
+        discordTag: matchedTag,
+      });
+    }
 
     // الحالة 1: تحديث رولات عضو في الديسكورد فوراً عند التعديل من لوحة تحكم الموقع
     if (action === "push" && discordId && Array.isArray(rolesList)) {

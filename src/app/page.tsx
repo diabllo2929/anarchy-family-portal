@@ -1734,7 +1734,7 @@ const TAB_ORDER: TabType[] = [
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         fetchAllData();
-      }, 350);
+      }, 2500);
     };
 
     const channel = supabase
@@ -1761,7 +1761,7 @@ const TAB_ORDER: TabType[] = [
       if (document.visibilityState === "visible") {
         fetchAllData();
       }
-    }, 15000);
+    }, 60000);
 
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
@@ -4044,7 +4044,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
 
 <header className="sticky top-2.5 z-40 max-w-[1640px] mx-auto px-3 sm:px-6 space-y-2.5 overflow-visible">
         {/* المستوى العلوي: البراند يمين + زر لوحة القيادة الفخم في المنتصف + حساب العضو يسار */}
-        <div className="relative rounded-full bg-[#090203]/95 backdrop-blur-2xl border border-red-500/30 shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.2),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-3 overflow-visible">
+        <div className="relative isolate rounded-full bg-[#090203]/95 backdrop-blur-2xl border border-red-500/30 shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.2),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-3 overflow-visible">
           {/* خلفية البانر مدمجة داخل شريط لوحة القيادة */}
           <div className="pointer-events-none absolute inset-0 z-0 rounded-full overflow-hidden">
             <img
@@ -4056,7 +4056,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
             <div className="absolute inset-0 bg-gradient-to-r from-[#090203]/80 via-[#090203]/45 to-[#090203]/80" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/50" />
           </div>
-          <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
+          <div className="pointer-events-none absolute z-20 top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
           {/* يمين: اللوجو الدموي واسم العيلة */}
           <button
@@ -4064,7 +4064,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
               setActiveTab("home");
               setMoreMenuOpen(false);
             }}
-            className="flex items-center gap-3 shrink-0 cursor-pointer group"
+            className="relative z-10 flex items-center gap-3 shrink-0 cursor-pointer group"
           >
             <div className="relative">
               <div className="absolute -inset-1 rounded-full bg-red-600/35 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -4093,7 +4093,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
                 setActiveTab("admin");
                 setMoreMenuOpen(false);
               }}
-              className={`group relative overflow-hidden px-5 sm:px-7 py-2 rounded-full flex items-center gap-2.5 cursor-pointer transition-all shrink-0 border ${
+              className={`group relative z-10 overflow-hidden px-5 sm:px-7 py-2 rounded-full flex items-center gap-2.5 cursor-pointer transition-all shrink-0 border ${
                 activeTab === "admin"
                   ? "bg-gradient-to-r from-[#fff7e8] via-[#f3dfc1] to-[#dab888] text-[#140709] border-white shadow-[0_0_32px_rgba(243,223,193,0.55)]"
                   : "bg-gradient-to-r from-[#2b080e] via-[#4a0d16] to-[#23060b] hover:from-[#3d0b14] hover:via-[#63111d] hover:to-[#32080f] text-[#fff7e8] border-amber-400/45 shadow-[0_8px_28px_rgba(220,38,38,0.42),inset_0_1px_0_rgba(255,247,232,0.22)]"
@@ -4135,7 +4135,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
               )}
             </motion.button>
           ) : (
-            <div className="hidden md:flex items-center gap-2 px-4 py-1 rounded-full bg-white/[0.03] border border-white/10">
+            <div className="relative z-10 hidden md:flex items-center gap-2 px-4 py-1 rounded-full bg-white/[0.03] border border-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
               <span className="text-[10px] font-black tracking-[0.22em] text-[#d7c7b0]/75 uppercase">
                 ANARCHY OFFICIAL PORTAL
@@ -4144,7 +4144,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
           )}
 
           {/* يسار: بطاقة الهوية + زر الخروج */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="relative z-10 flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => currentMember && setDossierMember(currentMember)}

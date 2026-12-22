@@ -4044,18 +4044,7 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
 
 <header className="sticky top-2.5 z-40 max-w-[1640px] mx-auto px-3 sm:px-6 space-y-2.5 overflow-visible">
         {/* المستوى العلوي: البراند يمين + زر لوحة القيادة الفخم في المنتصف + حساب العضو يسار */}
-        <div className="relative isolate rounded-full bg-[#090203]/95 backdrop-blur-2xl border border-red-500/30 shadow-[0_18px_45px_rgba(0,0,0,0.9),0_0_30px_rgba(220,38,38,0.2),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-3 overflow-visible">
-          {/* خلفية البانر مدمجة داخل شريط لوحة القيادة */}
-          <div className="pointer-events-none absolute inset-0 z-0 rounded-full overflow-hidden">
-            <img
-              src="/anarchy-banner.png"
-              alt=""
-              draggable={false}
-              className="w-full h-full object-cover object-center opacity-85 scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#090203]/80 via-[#090203]/45 to-[#090203]/80" />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/50" />
-          </div>
+        <div className="relative isolate rounded-full bg-gradient-to-b from-[#1e070b]/95 via-[#0e0406]/95 to-[#070203]/98 backdrop-blur-2xl border border-[#f5efe6]/20 shadow-[0_18px_45px_rgba(0,0,0,0.88),0_0_28px_rgba(220,38,38,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-visible">
           <div className="pointer-events-none absolute z-20 top-0 left-1/2 -translate-x-1/2 w-2/3 h-[1.5px] bg-gradient-to-r from-transparent via-red-500 to-transparent" />
 
           {/* يمين: اللوجو الدموي واسم العيلة */}

@@ -963,7 +963,7 @@ const [tickets, setTickets] = useState<any[]>([]);
   const [annMode, setAnnMode] = useState<"channels" | "dm">("channels");
   const [dmTemplateType, setDmTemplateType] = useState<"warning" | "plain">("warning");
   const [dmWarningLevel, setDmWarningLevel] = useState("Warn #1");
-  const [dmDeductedPoints, setDmDeductedPoints] = useState("3");
+  const [dmDeductedPoints, setDmDeductedPoints] = useState("1");
   const [dmExpiryDate, setDmExpiryDate] = useState(() => {
     const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(
@@ -2708,7 +2708,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
 
     const activeMemberWarns = warns.filter((w) => w.member_id === member.id);
     const nextWarnNumber = activeMemberWarns.length + 1;
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
 
     const { data: warnData, error: warnErr } = await supabase
       .from("member_warns")
@@ -2727,7 +2727,7 @@ const handleSubmitTicket = async (e: React.FormEvent) => {
       return;
     }
 
-    const warnPenalty = nextWarnNumber === 1 ? 5 : nextWarnNumber === 2 ? 10 : 15;
+    const warnPenalty = nextWarnNumber === 1 ? 1 : nextWarnNumber === 2 ? 2 : 3;
     const { data: freshMemberRow } = await supabase
       .from("members")
       .select("points")
@@ -8055,14 +8055,14 @@ await supabase.from("task_submissions").delete().eq("task_id", task.id);
                                       type="text"
                                       value={warnReason}
                                       onChange={(e) => setWarnReason(e.target.value)}
-                                      placeholder={`سبب الـ Warn رقم #${memberWarns.length + 1} (سيخصم ${(memberWarns.length + 1) === 1 ? 5 : (memberWarns.length + 1) === 2 ? 10 : 15} نقط ويبعت Warn)...`}
+                                      placeholder={`سبب الـ Warn رقم #${memberWarns.length + 1} (سيخصم ${(memberWarns.length + 1) === 1 ? 1 : (memberWarns.length + 1) === 2 ? 2 : 3} نقط ويبعت Warn)...`}
                                       className="flex-1 bg-black/75 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white outline-none"
                                     />
                                     <button
                                       onClick={() => handleIssueWarn(m)}
                                       className="btn-cream-crimson px-4 py-2 rounded-xl text-xs font-black cursor-pointer shrink-0"
                                     >
-                                      تأكيد Warn (-{(memberWarns.length + 1) === 1 ? 5 : (memberWarns.length + 1) === 2 ? 10 : 15} نقط + Discord)
+                                      تأكيد Warn (-{(memberWarns.length + 1) === 1 ? 1 : (memberWarns.length + 1) === 2 ? 2 : 3} نقط + Discord)
                                     </button>
                                   </div>
                                 )}

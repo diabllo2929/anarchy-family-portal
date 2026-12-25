@@ -2352,6 +2352,7 @@ const activeShopMember = useMemo(() => {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 action: "warn",
+
                 discordId: dbMember.discord_id,
                 warnCount: memberRemaining.length,
               }),
